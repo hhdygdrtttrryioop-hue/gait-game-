@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Domain Gait Sanctuary v9 — Sigil Resonance & Drone Override</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(11, 18, 32, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #10b981;
+      --cyan: #38bdf8;
+      --gold: #f59e0b;
+      --violet: #a855f7;
+      --bad: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); user-select: none; -webkit-user-select: none; }
+    #sceneMount { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    .hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 30;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 10px 16px;
+      box-shadow: 0 18px 44px rgba(0,0,0,.45);
+    }
+    .brand-tag { font-size: 10px; font-weight: 900; letter-spacing: 1.5px; color: #38bdf8; text-transform: uppercase; }
+    .brand-title { margin: 2px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button { border-radius: 10px; padding: 7px 12px; font-size: 12.5px; border: 0; }
+    input, select { background: rgba(4, 9, 20, 0.85); color: var(--text); border: 1px solid rgba(148,163,184,0.28); }
+    button { background: linear-gradient(135deg, #10b981, #059669); color: #ecfdf5; font-weight: 800; cursor: pointer; transition: transform .12s, filter .15s; }
+    button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    button.ghost { background: rgba(30, 41, 59, 0.88); color: var(--text); border: 1px solid rgba(148,163,184,0.28); }
+    .timer {
+      font-variant-numeric: tabular-nums; font-weight: 900; font-size: 14.5px;
+      background: rgba(4, 9, 20, 0.9); color: #fde68a; border: 1px solid rgba(245,158,11,0.45);
+      padding: 6px 12px; border-radius: 10px;
+    }
+
+    .domain-hud {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 28;
+      display: flex; flex-direction: column; align-items: center; gap: 7px; width: min(540px, 94vw);
+      pointer-events: none;
+    }
+    .culling-strip {
+      width: 100%; display: flex; gap: 8px; align-items: center; justify-content: space-between;
+      background: rgba(8, 14, 26, 0.88); backdrop-filter: blur(14px);
+      border: 1px solid rgba(148,163,184,0.26); border-radius: 999px; padding: 5px 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.42);
+    }
+    .cp-badge { font-size: 11px; font-weight: 900; color: #fde68a; letter-spacing: .5px; white-space: nowrap; }
+    .cp-badge.ready { color: #6ee7b7; }
+    .energy-bar-bg { flex: 1; height: 9px; background: rgba(15,23,42,0.95); border-radius: 999px; overflow: hidden; border: 1px solid rgba(148,163,184,0.2); }
+    .energy-bar-fill {
+      height: 100%; width: 35%; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #10b981);
+      transition: width 0.25s ease;
+    }
+    .energy-pct { font-size: 10.5px; font-weight: 900; color: #e2e8f0; min-width: 44px; text-align: right; }
+
+    .zone-banner {
+      background: rgba(8, 14, 26, 0.9); border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe; padding: 6px 16px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    }
+    .zone-banner.warn { border-color: rgba(239, 68, 68, 0.85); color: #fecaca; background: rgba(69, 10, 10, 0.94); }
+    .zone-banner.domain-on { border-color: rgba(16, 185, 129, 0.9); color: #a7f3d0; background: rgba(6, 78, 59, 0.92); }
+
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+    .deploy-btn {
+      display: none;
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .8px;
+      padding: 8px 20px; border-radius: 999px; border: 1.5px solid #e0f2fe;
+      box-shadow: 0 0 26px rgba(124, 58, 237, 0.75);
+      animation: pulseDomain 1.15s infinite alternate;
+    }
+    .deploy-btn.show { display: inline-block; }
+    .override-btn {
+      display: none;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #042f2e; font-size: 12px; font-weight: 900; letter-spacing: .8px;
+      padding: 8px 18px; border-radius: 999px; border: 1.5px solid #a7f3d0;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.8);
+    }
+    .override-btn.show { display: inline-block; }
+    @keyframes pulseDomain {
+      from { transform: scale(1); }
+      to   { transform: scale(1.05); }
+    }
+
+    /* Cadence Strip inside Corridor */
+    .cadence-hud {
+      position: fixed; bottom: 162px; left: 50%; transform: translateX(-50%); z-index: 28;
+      display: none; flex-direction: column; align-items: center; gap: 5px;
+      background: rgba(8, 14, 26, 0.9); border: 1px solid rgba(245, 158, 11, 0.65);
+      border-radius: 14px; padding: 8px 16px; width: min(380px, 90vw); pointer-events: none;
+    }
+    .cadence-hud.show { display: flex; }
+    .cadence-title { font-size: 11px; font-weight: 900; color: #fde68a; letter-spacing: .6px; }
+    .cadence-track { position: relative; width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .cadence-zone { position: absolute; top: 0; bottom: 0; left: 32%; width: 36%; background: rgba(16, 185, 129, 0.35); border-left: 2px solid #10b981; border-right: 2px solid #10b981; }
+    .cadence-needle { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; border-radius: 999px; background: #f8fafc; box-shadow: 0 0 10px #38bdf8; left: 50%; }
+
+    .stick-zone {
+      position: fixed; bottom: 88px; left: 22px; z-index: 35;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .analog-wrap {
+      position: relative; width: 140px; height: 140px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, rgba(15,23,42,0.88), rgba(4,9,20,0.75));
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 14px 32px rgba(0,0,0,.55), inset 0 0 24px rgba(56,189,248,.16);
+      backdrop-filter: blur(8px); touch-action: none; cursor: grab;
+    }
+    .analog-wrap:active { cursor: grabbing; }
+    .analog-ring { position: absolute; inset: 22px; border-radius: 50%; border: 1px dashed rgba(148, 163, 184, 0.35); pointer-events: none; }
+    .analog-knob {
+      position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+      border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7 70%, #0369a1);
+      border: 2px solid #e0f2fe; box-shadow: 0 6px 18px rgba(2,132,199,.6);
+      will-change: transform;
+    }
+    .stick-label { font-size: 10px; font-weight: 800; letter-spacing: .7px; color: #cbd5e1; text-shadow: 0 2px 6px #000; }
+
+    .orbit-hint {
+      position: fixed; bottom: 90px; right: 20px; z-index: 20;
+      background: rgba(8, 14, 26, 0.78); border: 1px solid rgba(148,163,184,0.28);
+      color: #cbd5e1; font-size: 10.5px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .interact-prompt {
+      position: fixed; left: 50%; bottom: 114px; transform: translateX(-50%); z-index: 35;
+      display: none; align-items: center; gap: 10px;
+      background: rgba(6, 11, 23, 0.95); border: 2px solid #10b981; color: #ecfdf5;
+      padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 800;
+      box-shadow: 0 12px 30px rgba(0,0,0,.65); cursor: pointer;
+    }
+    .interact-prompt.show { display: flex; }
+    .key-badge { background: #10b981; color: #052e16; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+
+    #labelsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+    .node-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(7, 13, 25, 0.88); border: 1.5px solid #38bdf8;
+      color: #f8fafc; padding: 4px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    }
+    .node-tag.done { border-color: #10b981; color: #6ee7b7; }
+    .node-tag.door { border-color: #f59e0b; color: #fde68a; }
+    .node-tag.door.unlocked { border-color: #10b981; background: rgba(6, 78, 59, 0.92); color: #ecfdf5; }
+
+    .hud-bottom {
+      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 30;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-box {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 7px 13px;
+      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+      box-shadow: 0 14px 36px rgba(0,0,0,.42);
+    }
+    .stage-chip { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: rgba(9,17,34,0.85); color: var(--muted); border: 1px solid #1e293b; }
+    .stage-chip.active { color: #7dd3fc; border-color: var(--cyan); background: rgba(12,35,58,0.9); }
+    .stage-chip.done { color: #6ee7b7; border-color: var(--accent); background: rgba(6,78,59,0.85); }
+    .key-chip { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 8px; background: rgba(6,11,23,0.85); color: var(--muted); border: 1.5px solid #334155; }
+    .key-chip.got { color: #6ee7b7; border-color: var(--accent); background: rgba(6,78,59,0.85); }
+    .pill { background: rgba(30,41,59,0.88); padding: 4px 9px; border-radius: 999px; font-size: 11px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 16, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      background: linear-gradient(180deg, #13223e 0%, #091020 100%);
+      border: 2px solid var(--cyan); border-radius: 20px; padding: 24px;
+      max-width: 560px; width: 100%; box-shadow: 0 24px 64px rgba(0,0,0,.78);
+    }
+    .modal-card.door { border-color: var(--gold); }
+    .opts { display: grid; gap: 9px; margin-top: 14px; }
+    .opts button { text-align: left; background: #060b17; color: var(--text); border: 1px solid #334155; padding: 12px 14px; font-size: 14px; }
+    .opts button:hover { border-color: var(--cyan); }
+    .opts button.ok { background: #064e3b; border-color: var(--accent); color: #ecfdf5; }
+    .opts button.bad { background: #7f1d1d; border-color: var(--bad); color: #fef2f2; }
+
+    .sigil-slots { display: flex; justify-content: center; gap: 10px; margin: 14px 0 8px; }
+    .sigil-slot {
+      width: 72px; height: 54px; border-radius: 12px; border: 2px dashed #64748b;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fde68a;
+      background: rgba(2,6,23,0.75);
+    }
+    .sigil-slot.filled { border-style: solid; border-color: #10b981; background: rgba(6,78,59,0.55); color: #a7f3d0; }
+    .sigil-pool { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .sigil-btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 11px 8px; font-size: 12.5px; }
+    .sigil-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .victory {
+      position: fixed; inset: 0; background: rgba(3, 6, 15, 0.92); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; z-index: 90; padding: 20px;
+    }
+    .victory.show { display: flex; }
+    .victory-card {
+      background: linear-gradient(155deg, #0f172a 0%, #064e3b 100%);
+      border: 3px solid var(--accent); border-radius: 26px; padding: 32px 26px;
+      max-width: 600px; width: 100%; text-align: center; position: relative; overflow: hidden;
+    }
+    .confetti { position: absolute; width: 10px; height: 14px; border-radius: 2px; animation: fall 2.6s linear infinite; }
+    @keyframes fall { 0% { transform: translateY(-40px) rotate(0deg); opacity: 1; } 100% { transform: translateY(440px) rotate(540deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div id="sceneMount"></div>
+  <div id="labelsLayer"></div>
+
+  <div class="hud-top">
+    <div>
+      <div class="brand-tag">DOMAIN GAIT SANCTUARY v9 • SIGIL RESONANCE • DRONE OVERRIDE</div>
+      <h1 class="brand-title">Gait Lab: Culling Barrier</h1>
+    </div>
+    <div class="row">
+      <input id="teamName" placeholder="Team name..." />
+      <button id="addTeam">Create Team</button>
+      <button id="startTimer" class="ghost">Start 12:00</button>
+      <div class="timer" id="timer">12:00</div>
+    </div>
+  </div>
+
+  <div class="domain-hud">
+    <div class="culling-strip">
+      <span class="cp-badge" id="cpBadge">CULLING PTS: 0 / 300</span>
+      <div class="energy-bar-bg"><div class="energy-bar-fill" id="energyFill"></div></div>
+      <span class="energy-pct" id="energyPct">35%</span>
+    </div>
+    <div class="zone-banner" id="zoneBanner">COLONY 1: EMG LAB • Seal 3 totems (300 pts), align Sigils, then override the drone</div>
+    <div class="action-row">
+      <button class="deploy-btn" id="deployDomainBtn" onclick="activateTeamDomain()">⚡ EXPAND DOMAIN (2x PTS • FREEZE DRONE)</button>
+      <button class="override-btn" id="overrideDroneBtn" onclick="overrideDroneInDomain()">🔓 OVERRIDE DRONE (+250 PTS)</button>
+    </div>
+  </div>
+
+  <div class="cadence-hud" id="cadenceHud">
+    <div class="cadence-title" id="cadenceText">CADENCE GATE • Keep steady pace inside green zone</div>
+    <div class="cadence-track">
+      <div class="cadence-zone"></div>
+      <div class="cadence-needle" id="cadenceNeedle"></div>
+    </div>
+  </div>
+
+  <div class="stick-zone">
+    <div class="analog-wrap" id="movePad">
+      <div class="analog-ring"></div>
+      <div class="analog-knob" id="moveKnob"></div>
+    </div>
+    <div class="stick-label">MOVE (SMOOTH ANALOG)</div>
+  </div>
+
+  <div class="orbit-hint" style="pointer-events:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+    <span>Cam:</span>
+    <button class="ghost" id="camModeBtn" style="padding:3px 8px;font-size:10.5px;">Follow</button>
+    <button class="ghost" id="camResetBtn" style="padding:3px 8px;font-size:10.5px;">Center (C)</button>
+    <span style="opacity:.8;">Drag • RMB • Q/E • Wheel</span>
+  </div>
+
+  <div class="interact-prompt" id="interactPrompt">
+    <span class="key-badge">E / TAP</span>
+    <span id="interactText">Seal Totem 1</span>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hud-box" id="stagesBar"></div>
+    <div class="hud-box">
+      <div class="row">
+        <strong>Team:</strong>
+        <select id="activeTeam"></select>
+        <span id="teamPills" class="row"></span>
+      </div>
+      <div class="row">
+        <span class="key-chip" id="k0">SIGIL 1: ?</span>
+        <span class="key-chip" id="k1">SIGIL 2: ?</span>
+        <span class="key-chip" id="k2">SIGIL 3: ?</span>
+      </div>
+      <div><strong>Colony:</strong> <span id="stageNum">1/5</span> • <strong>Score:</strong> <span id="score">0</span></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-card" id="modalCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="mTag" style="font-size:11px;font-weight:900;color:#38bdf8;letter-spacing:1px;">CULLING TOTEM</span>
+        <button class="ghost" onclick="closeModal()" style="padding:5px 10px;font-size:12px;">✕</button>
+      </div>
+      <h3 id="mTitle" style="margin:6px 0 4px;font-size:20px;"></h3>
+      <p id="mDesc" style="margin:0;color:#e2e8f0;font-size:15px;line-height:1.5;"></p>
+      <div id="mBody"></div>
+      <p id="mFeedback" style="margin:10px 0 0;font-size:13.5px;font-weight:700;"></p>
+    </div>
+  </div>
+
+  <div class="victory" id="victoryModal">
+    <div class="victory-card" id="victoryCard">
+      <div style="font-size:12px;font-weight:900;letter-spacing:2px;color:#6ee7b7;">BARRIER DISSOLVED • 5 / 5 COLONIES</div>
+      <h2 style="margin:8px 0 6px;font-size:32px;color:#fff;">CULLING GAME CLEARED!</h2>
+      <p id="victoryMsg" style="margin:0 0 14px;color:#d1fae5;font-size:16px;font-weight:700;"></p>
+      <div id="victoryStats" style="background:rgba(0,0,0,.35);border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;line-height:1.6;"></div>
+      <button onclick="resetGame()">Play Again (Colony 1)</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const STAGES = [
+      { name: "1. EMG Lab", floor: 0x3b4d5e, wall: 0x263442, accent: 0x38bdf8, quota: 300,
+        sigils: ["RAW EMG", "RECTIFY", "ENVELOPE"],
+        qs: [
+          { title: "EMG Signal Pipeline", desc: "Which sequence turns negative EMG voltages positive and smooths the signal?",
+            opts: ["Raw EMG → Full-wave rectification → Low-pass filter", "Linear envelope → Raw EMG → Remove electrodes", "Pedograph → Rectification → Calorimetry"], ans: 0 },
+          { title: "Pedograph Pressure", desc: "On a pedograph (elastic mat on edge-lit glass), higher pressure causes:",
+            opts: ["Darker area / false-color shift", "Lowest ridge turns white", "No visible change"], ans: 0 },
+          { title: "Indirect Calorimetry", desc: "Indirect calorimetry estimates walking energy cost by measuring:",
+            opts: ["O₂ consumed & CO₂ produced", "Nitrogen & Helium", "Walking speed only"], ans: 0 }
+        ]
+      },
+      { name: "2. Electrodes", floor: 0x4a3f63, wall: 0x2d2540, accent: 0xc084fc, quota: 300,
+        sigils: ["SURFACE", "FINE WIRE", "MMT 5%"],
+        qs: [
+          { title: "Deep Muscles", desc: "Which electrode type records EMG from deep muscles?",
+            opts: ["Fine wire electrodes", "Glass plate mirror", "Harris-Beath mat"], ans: 0 },
+          { title: "Fine Wire Risk", desc: "Which is a documented disadvantage of fine wire electrodes?",
+            opts: ["Invasive & requires a license", "Zero wires needed", "Measures CO₂ instead"], ans: 0 },
+          { title: "Activation Threshold", desc: "Muscle activation requires at least ___% of max MMT electrical activity for 5% of the cycle:",
+            opts: ["5%", "50%", "90%"], ans: 0 }
+        ]
+      },
+      { name: "3. Deviations", floor: 0x5c3a4c, wall: 0x3a2230, accent: 0xfb7185, quota: 300,
+        sigils: ["CONTINUOUS", "IN PHASE", "NORMAL ENV"],
+        qs: [
+          { title: "Timing Deviation", desc: "EMG uninterrupted for 90% or more of the gait cycle is:",
+            opts: ["Continuous", "Curtailed", "Delayed"], ans: 0 },
+          { title: "Out of Phase", desc: "An 'Out of Phase' EMG timing deviation means:",
+            opts: ["Swing or stance time reversed", "Value above normal band", "Early termination"], ans: 0 },
+          { title: "Amplitude Fault", desc: "An EMG value greater than the normal band is labeled:",
+            opts: ["Excessive", "Inadequate", "Premature"], ans: 0 }
+        ]
+      },
+      { name: "4. Pressure", floor: 0x2d545e, wall: 0x1b363d, accent: 0x2dd4bf, quota: 300,
+        sigils: ["HARRIS MAT", "PEDAR", "OLD SHOES"],
+        qs: [
+          { title: "Harris-Beath Mat", desc: "On a Harris mat, the lowest ridges sit under:",
+            opts: ["Highest pressure", "Lowest pressure", "Zero contact"], ans: 0 },
+          { title: "Pedar In-Shoe", desc: "Key advantage of Pedar in-shoe devices:",
+            opts: ["Evaluates orthotics in real use", "Higher resolution than plates", "No cables at all"], ans: 0 },
+          { title: "Shoe Inspection", desc: "For a glass plate exam, patients should bring their:",
+            opts: ["Oldest shoes", "Brand-new shoes", "No shoes ever"], ans: 0 }
+        ]
+      },
+      { name: "5. Final Exit", floor: 0x2e5749, wall: 0x1c382f, accent: 0x34d399, quota: 300,
+        sigils: ["4M SPEED", "DUAL-TASK", "6MWT END"],
+        qs: [
+          { title: "Gait Speed", desc: "Which clinical test specifically measures gait speed?",
+            opts: ["4-Meter Walk Test", "6-Minute Walk Test", "Falls Efficacy Scale"], ans: 0 },
+          { title: "Dual-Task Gait", desc: "Which measure tests gait under divided attention?",
+            opts: ["While Walking Talking Test", "5-Times Sit to Stand", "Harris-Beath mat"], ans: 0 },
+          { title: "Endurance", desc: "Which test assesses gait endurance?",
+            opts: ["6-Minute Walk Test", "Timed Up and Go (TUG)", "Berg Balance Scale"], ans: 0 }
+        ]
+      }
+    ];
+
+    let stageIdx = 0, solved = [false, false, false], teams = [];
+    let timeLeft = 720, timerId = null, modalOpen = false, doorUnlocked = false, doorOpenProg = 0;
+    let inCorridor = false, corridorFlashActive = false, errorFlash = 0, droneAlertCooldown = 0;
+    let droneOverridden = false, extractionProg = 0;
+
+    let cullingPoints = 0, signalEnergy = 35, teamDomainTimer = 0, glitchDomainTimer = 0;
+    let shockwaveProg = 0, mistakeStreak = 0, totalMistakes = 0, camShake = 0;
+
+    const mount = document.getElementById("sceneMount");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    mount.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c1322);
+    scene.fog = new THREE.FogExp2(0x0c1322, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+
+    function createSanctuaryTexture() {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#33475c"; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "rgba(226,232,240,0.16)"; ctx.lineWidth = 2;
+      for (let i = 0; i <= 256; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(245,158,11,0.28)"; ctx.lineWidth = 2;
+      ctx.strokeRect(8, 8, 240, 240);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 8);
+      return tex;
+    }
+
+    const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.65);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    dirLight.position.set(16, 26, 16); dirLight.castShadow = true; dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+    const accentLight = new THREE.PointLight(0x38bdf8, 8.5, 52);
+    accentLight.position.set(0, 6.2, -4); scene.add(accentLight);
+
+    const ROOM_W = 34, ROOM_D = 30;
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b4d5e, map: createSanctuaryTexture(), roughness: 0.36, metalness: 0.25 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.6, ROOM_D), floorMat);
+    floor.position.set(0, -0.3, -2); floor.receiveShadow = true; scene.add(floor);
+
+    const boundaryRing = new THREE.Mesh(
+      new THREE.RingGeometry(11.8, 12.15, 64),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    );
+    boundaryRing.rotation.x = -Math.PI / 2; boundaryRing.position.set(0, 0.04, -3.5);
+    scene.add(boundaryRing);
+
+    const shockMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.35, 48), shockMat);
+    shockRing.rotation.x = -Math.PI / 2; shockRing.position.set(0, 0.14, 0);
+    scene.add(shockRing);
+
+    const extractRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.6, 2.2, 32),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    extractRing.rotation.x = -Math.PI / 2; extractRing.position.set(0, 0.06, -42.5);
+    scene.add(extractRing);
+
+    const P_COUNT = 120;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(P_COUNT * 3);
+    for (let i = 0; i < P_COUNT; i++) {
+      pPos[i*3]   = (Math.random() - 0.5) * 32;
+      pPos[i*3+1] = Math.random() * 7.5;
+      pPos[i*3+2] = (Math.random() - 0.5) * 44 - 8;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.2, transparent: true, opacity: 0.55 });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    const heatCanvas = document.createElement("canvas"); heatCanvas.width = 128; heatCanvas.height = 128;
+    const heatCtx = heatCanvas.getContext("2d");
+    const heatTex = new THREE.CanvasTexture(heatCanvas);
+    const pressurePad = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.2), new THREE.MeshBasicMaterial({ map: heatTex, transparent: true, opacity: 0.85, depthWrite: false }));
+    pressurePad.rotation.x = -Math.PI / 2; pressurePad.position.set(0, 0.045, 8.2);
+    scene.add(pressurePad);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.65 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.35 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.28 });
+    const makeWall = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+    };
+    makeWall(ROOM_W, 7.2, 0.9, 0, 3.6, -17);
+    makeWall(ROOM_W, 7.2, 0.9, 0, 3.6, 13);
+    makeWall(0.9, 7.2, ROOM_D, -17, 3.6, -2);
+    makeWall(0.9, 7.2, ROOM_D, 17, 3.6, -2);
+
+    [[-15.6,-15.2],[15.6,-15.2],[-15.6,11.2],[15.6,11.2],[-15.6,-2],[15.6,-2],[-7.8,-15.5],[7.8,-15.5]].forEach(([px,pz]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 7.2, 16), trimMat);
+      p.position.set(px, 3.6, pz); p.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), goldMat);
+      cap.position.set(px, 6.9, pz); scene.add(p, cap);
+    });
+    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(16, 0.42, 0.75), goldMat);
+    archBeam.position.set(0, 6.2, -16.1); scene.add(archBeam);
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    [-11.5,-5.5,5.5,11.5].forEach(lx => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.14), ledMat);
+      bar.position.set(lx, 5.2, -16.45); scene.add(bar);
+    });
+
+    function addRack(x, z, rotY) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.2, 1.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.32 }));
+      body.position.y = 1.6; body.castShadow = true; g.add(body);
+      for (let i = 0; i < 5; i++) {
+        const blink = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x10b981 : 0x38bdf8 }));
+        blink.position.set(0, 0.7 + i * 0.48, 0.52); g.add(blink);
+      }
+      scene.add(g);
+    }
+    addRack(-16.0, -10.2, Math.PI/2); addRack(-16.0, 4.5, Math.PI/2);
+    addRack(16.0, -10.2, -Math.PI/2); addRack(16.0, 4.5, -Math.PI/2);
+
+    function addPlanter(x, z) {
+      const g = new THREE.Group(); g.position.set(x, 0, z);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.85, 12), goldMat);
+      pot.position.y = 0.425; pot.castShadow = true;
+      const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 }));
+      foliage.position.y = 1.25; foliage.castShadow = true;
+      g.add(pot, foliage); scene.add(g);
+    }
+    addPlanter(-15.1, 11.4); addPlanter(15.1, 11.4); addPlanter(-5.2, -15.2); addPlanter(5.2, -15.2);
+
+    const corrMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+    const corrFloor = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.6, 30), corrMat);
+    corrFloor.position.set(0, -0.3, -32); corrFloor.receiveShadow = true; scene.add(corrFloor);
+    const corrWallL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 30), corrMat);
+    corrWallL.position.set(-3.2, 2.6, -32); scene.add(corrWallL);
+    const corrWallR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 30), corrMat);
+    corrWallR.position.set(3.2, 2.6, -32); scene.add(corrWallR);
+    const corrCeiling = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.6, 30), corrMat);
+    corrCeiling.position.set(0, 5.3, -32); scene.add(corrCeiling);
+    [-23,-32,-41].forEach(cz => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.35, 0.5), goldMat);
+      rib.position.set(0, 4.9, cz); scene.add(rib);
+    });
+
+    const droneGroup = new THREE.Group(); droneGroup.position.set(0, 3.1, -31);
+    const droneBody = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0xef4444, emissiveIntensity: 1.4, metalness: 0.8 }));
+    const droneBeam = new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
+    droneBeam.rotation.x = Math.PI; droneBeam.position.y = -1.8;
+    droneGroup.add(droneBody, droneBeam); scene.add(droneGroup);
+
+    const STATION_POS = [
+      new THREE.Vector3(-11.5, 0, -5.5),
+      new THREE.Vector3(0.0, 0, -10.5),
+      new THREE.Vector3(11.5, 0, -5.5)
+    ];
+    const DOOR_POS = new THREE.Vector3(0, 0, -14.2);
+    const START_POS = new THREE.Vector3(0, 0, 8.8);
+
+    const colors = [0x38bdf8, 0xf59e0b, 0xa855f7];
+    const tagEls = [], emgScreens = [];
+
+    STATION_POS.forEach((pos, idx) => {
+      const g = new THREE.Group(); g.position.copy(pos);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.15, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x334155, emissive: colors[idx], emissiveIntensity: 0.32 }));
+      pad.position.y = 0.05;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.25, 1.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.32 }));
+      base.position.y = 0.625; base.castShadow = true;
+      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 12, 32), goldMat);
+      seal.position.set(0, 3.05, 0);
+      const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      const tex = new THREE.CanvasTexture(canvas);
+      const scr = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.04, 0.16), new THREE.MeshBasicMaterial({ map: tex }));
+      scr.position.set(0, 1.75, 0.2); scr.rotation.x = -0.35;
+      emgScreens.push({ canvas, ctx, tex, phase: idx * 1.7 });
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: colors[idx], emissive: colors[idx], emissiveIntensity: 1.5 }));
+      orb.position.set(0, 3.05, 0);
+      g.add(pad, base, scr, orb, seal); scene.add(g);
+
+      const tag = document.createElement("div"); tag.className = "node-tag"; tag.textContent = `TOTEM ${idx+1}`;
+      document.getElementById("labelsLayer").appendChild(tag); tagEls.push(tag);
+    });
+
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.9, 0.9), goldMat);
+    doorFrame.position.set(0, 2.45, -16.8); scene.add(doorFrame);
+    const barrierCanvas = document.createElement("canvas"); barrierCanvas.width = 256; barrierCanvas.height = 256;
+    const barrierCtx = barrierCanvas.getContext("2d");
+    const barrierTex = new THREE.CanvasTexture(barrierCanvas);
+    const doorMat = new THREE.MeshBasicMaterial({ map: barrierTex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const doorPanel = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.3), doorMat);
+    doorPanel.position.set(0, 2.15, -16.3); scene.add(doorPanel);
+    const doorTag = document.createElement("div"); doorTag.className = "node-tag door"; doorTag.textContent = "⛩ SIGIL BARRIER";
+    document.getElementById("labelsLayer").appendChild(doorTag);
+
+    function makeRealisticChar(shirtHex, skinHex, pantsHex, ox, oz) {
+      const root = new THREE.Group(); root.position.set(ox, 0, oz);
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+      const skinMat  = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.52 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.72 });
+      const shoeMat  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+      const hairMat  = new THREE.MeshStandardMaterial({ color: 0x1f1612, roughness: 0.85 });
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.24, 14), pantsMat);
+      pelvis.position.y = 0.96; pelvis.castShadow = true;
+      const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.42, 10, 14), shirtMat);
+      chest.position.y = 1.32; chest.castShadow = true;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.14, 12), skinMat);
+      neck.position.y = 1.66;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), skinMat);
+      head.scale.set(0.92, 1.08, 0.98); head.position.y = 1.88; head.castShadow = true;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.222, 18, 14, 0, Math.PI*2, 0, Math.PI*0.58), hairMat);
+      hair.position.set(0, 1.91, -0.02);
+      function makeLeg(side) {
+        const g = new THREE.Group(); g.position.set(side * 0.14, 0.9, 0);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.34, 8, 10), pantsMat);
+        thigh.position.y = -0.22; thigh.castShadow = true;
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 8, 10), pantsMat);
+        shin.position.y = -0.58; shin.castShadow = true;
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.29), shoeMat);
+        shoe.position.set(0, -0.84, 0.06); g.add(thigh, shin, shoe); return g;
+      }
+      const legL = makeLeg(-1), legR = makeLeg(1);
+      function makeArm(side) {
+        const g = new THREE.Group(); g.position.set(side * 0.34, 1.5, 0);
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.28, 8, 10), shirtMat);
+        upper.position.y = -0.18; upper.castShadow = true;
+        const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.26, 8, 10), skinMat);
+        forearm.position.y = -0.46; g.add(upper, forearm); return g;
+      }
+      const armL = makeArm(-1), armR = makeArm(1);
+      const spot = new THREE.SpotLight(0xfffbeb, 0, 26, Math.PI * 0.2, 0.55, 1.2);
+      spot.position.set(0, -0.56, 0.25);
+      const targetObj = new THREE.Object3D(); targetObj.position.set(0, -1.8, 12);
+      armR.add(spot, targetObj); spot.target = targetObj;
+      const coneMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.3, 11, 18, 1, true), coneMat);
+      cone.rotation.x = Math.PI / 2; cone.position.set(0, -0.56, 5.7); armR.add(cone);
+      const auraMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const aura = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24), auraMat);
+      aura.rotation.x = -Math.PI / 2; aura.position.y = 0.06;
+      root.add(pelvis, chest, neck, head, hair, legL, legR, armL, armR, aura);
+      return { root, legL, legR, armL, armR, spot, coneMat, auraMat };
+    }
+
+    const squad = new THREE.Group(); squad.position.copy(START_POS);
+    const chars = [
+      makeRealisticChar(0x2563eb, 0xf1c27d, 0x1e293b, -1.3, 0.4),
+      makeRealisticChar(0xd97706, 0xe0ac69, 0x1f2937, 0.0, -0.35),
+      makeRealisticChar(0xe11d48, 0xc68642, 0x111827, 1.3, 0.4)
+    ];
+    chars.forEach(c => squad.add(c.root)); scene.add(squad);
+
+    function bindStick(padEl, knobEl, onMove) {
+      let activeId = null; const maxR = 46;
+      const setFromEvent = (e) => {
+        const r = padEl.getBoundingClientRect();
+        let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
+        knobEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        let nx = dx / maxR, ny = dy / maxR;
+        const mag = Math.hypot(nx, ny);
+        if (mag < 0.1) { onMove(0, 0); return; }
+        const curved = Math.pow((mag - 0.1) / 0.9, 1.25);
+        onMove((nx / mag) * curved, (ny / mag) * curved);
+      };
+      padEl.addEventListener("pointerdown", e => { e.preventDefault(); activeId = e.pointerId; padEl.setPointerCapture(activeId); setFromEvent(e); });
+      padEl.addEventListener("pointermove", e => { if (e.pointerId === activeId) setFromEvent(e); });
+      const release = e => { if (e.pointerId === activeId) { activeId = null; knobEl.style.transform = "translate3d(0px,0px,0)"; onMove(0, 0); } };
+      padEl.addEventListener("pointerup", release); padEl.addEventListener("pointercancel", release);
+    }
+
+    let moveX = 0, moveZ = 0, camYaw = 0, targetCamYaw = 0, camPitch = 14.0, squadYaw = 0;
+    bindStick(document.getElementById("movePad"), document.getElementById("moveKnob"), (x, y) => { moveX = x; moveZ = y; });
+
+    let isDraggingView = false, dragPointerId = null, lastDragX = 0, lastDragY = 0, dragButton = 0;
+    let camMode = "follow"; // "follow" | "free"
+    let camZoom = 1.0, targetCamZoom = 1.0;
+    const freePivot = new THREE.Vector3(0, 1.8, 0);
+
+    const camModeBtn = document.getElementById("camModeBtn");
+    const camResetBtn = document.getElementById("camResetBtn");
+    function syncCamBtn() {
+      camModeBtn.textContent = camMode === "follow" ? "Follow" : "Free Pan";
+    }
+    camModeBtn.addEventListener("click", () => {
+      camMode = camMode === "follow" ? "free" : "follow";
+      if (camMode === "free") freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5);
+      syncCamBtn();
+    });
+    function resetCamera() {
+      targetCamYaw = 0;
+      camPitch = 13.5;
+      targetCamZoom = 1.0;
+      freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5);
+    }
+    camResetBtn.addEventListener("click", resetCamera);
+
+    renderer.domElement.style.touchAction = "none";
+    renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+    renderer.domElement.addEventListener("pointerdown", e => {
+      if (modalOpen) return;
+      isDraggingView = true; dragPointerId = e.pointerId; dragButton = e.button;
+      lastDragX = e.clientX; lastDragY = e.clientY;
+      renderer.domElement.setPointerCapture(dragPointerId);
+    });
+    renderer.domElement.addEventListener("pointermove", e => {
+      if (!isDraggingView || e.pointerId !== dragPointerId || modalOpen) return;
+      const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
+      lastDragX = e.clientX; lastDragY = e.clientY;
+      // Right-drag or Shift+drag pans in Free/Orbit mode; left-drag orbits smoothly with higher responsiveness
+      if (dragButton === 2 || e.shiftKey) {
+        const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+        const fwd   = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+        const panScale = 0.032 * camZoom;
+        freePivot.addScaledVector(right, -dx * panScale);
+        freePivot.addScaledVector(fwd, dy * panScale);
+        freePivot.x = THREE.MathUtils.clamp(freePivot.x, -18, 18);
+        freePivot.z = THREE.MathUtils.clamp(freePivot.z, -46, 14);
+        if (camMode !== "free") { camMode = "free"; syncCamBtn(); }
+      } else {
+        targetCamYaw -= dx * 0.014;
+        camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.085, 4.2, 24.0);
+      }
+    });
+    const endViewDrag = e => { if (e.pointerId === dragPointerId) { isDraggingView = false; dragPointerId = null; } };
+    renderer.domElement.addEventListener("pointerup", endViewDrag); renderer.domElement.addEventListener("pointercancel", endViewDrag);
+
+    renderer.domElement.addEventListener("wheel", e => {
+      if (modalOpen) return;
+      e.preventDefault();
+      targetCamZoom = THREE.MathUtils.clamp(targetCamZoom + e.deltaY * 0.0011, 0.55, 1.85);
+    }, { passive: false });
+
+    const keys = {};
+    let nearbyAction = null;
+    const promptEl = document.getElementById("interactPrompt"), promptText = document.getElementById("interactText");
+    function triggerNearby() { if (!modalOpen && nearbyAction) nearbyAction(); }
+    promptEl.addEventListener("click", triggerNearby);
+
+    window.addEventListener("keydown", e => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "SELECT") return;
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === "c") resetCamera();
+      if (k === "f") { camMode = camMode === "follow" ? "free" : "follow"; if (camMode === "free") freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5); syncCamBtn(); }
+      if ((k === "e" && nearbyAction) || k === " ") triggerNearby();
+    });
+    window.addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+    function updateCullingHUD() {
+      const quota = STAGES[stageIdx].quota;
+      const cpEl = document.getElementById("cpBadge");
+      cpEl.textContent = `CULLING PTS: ${cullingPoints} / ${quota}`;
+      cpEl.classList.toggle("ready", cullingPoints >= quota);
+      const pct = Math.round(signalEnergy);
+      document.getElementById("energyFill").style.width = `${pct}%`;
+      document.getElementById("energyPct").textContent = teamDomainTimer > 0 ? `${teamDomainTimer.toFixed(1)}s` : `${pct}%`;
+      document.getElementById("deployDomainBtn").classList.toggle("show", signalEnergy >= 100 && teamDomainTimer <= 0);
+      const canOverride = inCorridor && teamDomainTimer > 0 && !droneOverridden && squad.position.distanceTo(droneGroup.position) < 9.5;
+      document.getElementById("overrideDroneBtn").classList.toggle("show", canOverride);
+    }
+
+    function addEnergy(val) { signalEnergy = THREE.MathUtils.clamp(signalEnergy + val, 0, 100); updateCullingHUD(); }
+
+    window.activateTeamDomain = () => {
+      if (signalEnergy < 100 || teamDomainTimer > 0) return;
+      signalEnergy = 0; teamDomainTimer = 6.5; glitchDomainTimer = 0;
+      shockwaveProg = 0.01; shockRing.position.set(squad.position.x, 0.14, squad.position.z);
+      camShake = 0.35; updateCullingHUD();
+    };
+
+    window.overrideDroneInDomain = () => {
+      if (droneOverridden || teamDomainTimer <= 0) return;
+      droneOverridden = true;
+      if (activeTeam()) { activeTeam().score += 250; renderTeams(); }
+      camShake = 0.28; updateCullingHUD();
+    };
+
+    function activeTeam() { return teams[Number(document.getElementById("activeTeam").value || 0)]; }
+    function renderTeams() {
+      const sel = document.getElementById("activeTeam"), pills = document.getElementById("teamPills"), prev = sel.value;
+      sel.innerHTML = ""; pills.innerHTML = "";
+      teams.forEach((t, i) => {
+        const o = document.createElement("option"); o.value = i; o.textContent = t.name; sel.appendChild(o);
+        const p = document.createElement("span"); p.className = "pill"; p.textContent = `${t.name}: ${t.score} pts`; pills.appendChild(p);
+      });
+      if (prev && teams[prev]) sel.value = prev;
+      const cur = activeTeam(); document.getElementById("score").textContent = cur ? cur.score : 0;
+    }
+    document.getElementById("activeTeam").onchange = renderTeams;
+    document.getElementById("addTeam").onclick = () => {
+      const inp = document.getElementById("teamName");
+      teams.push({ name: inp.value.trim() || `Team ${teams.length+1}`, score: 0 });
+      inp.value = ""; renderTeams();
+    };
+    document.getElementById("startTimer").onclick = () => {
+      clearInterval(timerId); timeLeft = 720;
+      timerId = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = `${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")}`;
+        if (timeLeft <= 0) { clearInterval(timerId); alert("Time's up!"); }
+      }, 1000);
+    };
+
+    function updateKeysHUD() {
+      const sigils = STAGES[stageIdx].sigils;
+      ["k0","k1","k2"].forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.textContent = solved[i] ? `SIGIL ${i+1}: ${sigils[i]}` : `SIGIL ${i+1}: ?`;
+        el.classList.toggle("got", solved[i]);
+        tagEls[i].textContent = solved[i] ? `✓ ${sigils[i]}` : `TOTEM ${i+1}`;
+        tagEls[i].classList.toggle("done", solved[i]);
+      });
+    }
+
+    function renderStageHUD() {
+      const bar = document.getElementById("stagesBar"); bar.innerHTML = "";
+      STAGES.forEach((st, i) => {
+        const d = document.createElement("div");
+        d.className = "stage-chip" + (i < stageIdx ? " done" : i === stageIdx ? " active" : "");
+        d.textContent = (i < stageIdx ? "✓ " : "") + st.name; bar.appendChild(d);
+      });
+      document.getElementById("stageNum").textContent = `${stageIdx+1}/5`;
+      const st = STAGES[stageIdx];
+      floorMat.color.setHex(st.floor); wallMat.color.setHex(st.wall); accentLight.color.setHex(st.accent); ledMat.color.setHex(st.accent);
+      doorUnlocked = false; doorOpenProg = 0; doorPanel.visible = true; doorMat.opacity = 0.9;
+      inCorridor = false; corridorFlashActive = false; cullingPoints = 0; droneOverridden = false; extractionProg = 0;
+      droneGroup.visible = true;
+      doorTag.textContent = "⛩ SIGIL BARRIER"; doorTag.classList.remove("unlocked");
+      const banner = document.getElementById("zoneBanner");
+      banner.classList.remove("warn", "domain-on");
+      banner.textContent = `${st.name.toUpperCase()} • Seal 3 totems (${st.quota} pts), align Sigils, then extract`;
+      solved = [false, false, false]; updateKeysHUD(); updateCullingHUD();
+    }
+
+    function needTeam(fb) {
+      if (!activeTeam()) { fb.style.color = "#f59e0b"; fb.textContent = "Create a team at the top first!"; return false; }
+      return true;
+    }
+
+    function openQuestion(idx) {
+      const st = STAGES[stageIdx], q = st.qs[idx];
+      modalOpen = true; promptEl.classList.remove("show");
+      document.getElementById("modalCard").classList.remove("door");
+      document.getElementById("mTag").textContent = `${st.name.toUpperCase()} • CULLING TOTEM ${idx+1}`;
+      document.getElementById("mTitle").textContent = q.title;
+      document.getElementById("mDesc").textContent = q.desc;
+      const fb = document.getElementById("mFeedback"); fb.textContent = "";
+      const body = document.getElementById("mBody"); body.innerHTML = "";
+      const opts = document.createElement("div"); opts.className = "opts";
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement("button"); b.textContent = opt;
+        b.onclick = () => {
+          if (!needTeam(fb)) return;
+          if (i === q.ans) {
+            b.classList.add("ok");
+            const mult = teamDomainTimer > 0 ? 2 : 1;
+            const pts = 150 * mult;
+            if (!solved[idx]) { activeTeam().score += pts; cullingPoints += 100 * mult; }
+            solved[idx] = true; mistakeStreak = 0; addEnergy(35);
+            updateKeysHUD(); updateCullingHUD(); renderTeams();
+            fb.style.color = "#6ee7b7";
+            fb.textContent = `Sigil [${st.sigils[idx]}] claimed! (+${pts} pts • +${100*mult} Culling Pts)`;
+            setTimeout(closeModal, 850);
+          } else {
+            b.classList.add("bad"); activeTeam().score = Math.max(0, activeTeam().score - 25); renderTeams();
+            errorFlash = 1.0; mistakeStreak++; totalMistakes++;
+            if (mistakeStreak >= 2) { glitchDomainTimer = 4.5; camShake = 0.28; }
+            fb.style.color = "#f87171";
+            fb.textContent = mistakeStreak >= 2 ? "⚠ GLITCH DOMAIN TRIGGERED (-25 pts)!" : "Signal artifact (-25 pts). Try again!";
+          }
+        };
+        opts.appendChild(b);
+      });
+      body.appendChild(opts); document.getElementById("modal").classList.add("show");
+    }
+
+    function openSigilResonanceModal() {
+      const st = STAGES[stageIdx]; modalOpen = true; promptEl.classList.remove("show");
+      document.getElementById("modalCard").classList.add("door");
+      document.getElementById("mTag").textContent = `${st.name.toUpperCase()} • SIGIL RESONANCE`;
+      document.getElementById("mTitle").textContent = "Align the 3 Biomechanics Sigils";
+      document.getElementById("mDesc").textContent = `Culling Quota: ${cullingPoints}/${st.quota} pts. Tap the sigils in order (1 → 2 → 3):`;
+      const fb = document.getElementById("mFeedback"); fb.textContent = "";
+      const body = document.getElementById("mBody"); body.innerHTML = "";
+
+      const picked = [];
+      const slots = document.createElement("div"); slots.className = "sigil-slots";
+      const slotEls = [0,1,2].map(i => {
+        const s = document.createElement("div"); s.className = "sigil-slot"; s.textContent = `SLOT ${i+1}`;
+        slots.appendChild(s); return s;
+      });
+      const pool = document.createElement("div"); pool.className = "sigil-pool";
+      const shuffled = [...st.sigils].sort(() => Math.random() - 0.5);
+      shuffled.forEach(name => {
+        const b = document.createElement("button"); b.className = "sigil-btn"; b.textContent = name;
+        b.onclick = () => {
+          if (!needTeam(fb)) return;
+          if (cullingPoints < st.quota) {
+            fb.style.color = "#fde68a"; fb.textContent = `Need ${st.quota} Culling Points first (${cullingPoints}/${st.quota})!`;
+            return;
+          }
+          const idx = picked.length;
+          picked.push(name); b.disabled = true;
+          slotEls[idx].textContent = name; slotEls[idx].classList.add("filled");
+          if (picked.length === 3) {
+            const ok = picked.every((v, i) => v === st.sigils[i]);
+            if (ok) {
+              const mult = teamDomainTimer > 0 ? 2 : 1;
+              activeTeam().score += 200 * mult; addEnergy(30); renderTeams();
+              doorUnlocked = true; camShake = 0.24;
+              doorTag.textContent = "⛩ RESONANCE COMPLETE — ENTER CORRIDOR!"; doorTag.classList.add("unlocked");
+              document.getElementById("zoneBanner").textContent = "BARRIER DISSOLVED! Keep steady cadence in the corridor & extract";
+              fb.style.color = "#6ee7b7"; fb.textContent = `Sigils aligned! (+${200*mult} pts)`;
+              setTimeout(closeModal, 750);
+            } else {
+              activeTeam().score = Math.max(0, activeTeam().score - 30); renderTeams();
+              errorFlash = 1.0; totalMistakes++; glitchDomainTimer = 3.2; camShake = 0.22;
+              fb.style.color = "#f87171"; fb.textContent = "Misaligned phase (-30 pts)! Resetting sigils...";
+              setTimeout(() => { closeModal(); }, 800);
+            }
+          }
+        };
+        pool.appendChild(b);
+      });
+      body.appendChild(slots); body.appendChild(pool); document.getElementById("modal").classList.add("show");
+    }
+
+    window.closeModal = () => { modalOpen = false; document.getElementById("modal").classList.remove("show"); };
+
+    function showVictory() {
+      clearInterval(timerId); const t = activeTeam();
+      document.getElementById("victoryMsg").textContent = t ? `Team "${t.name}" conquered all 5 Culling Colonies!` : "All 5 colonies cleared!";
+      document.getElementById("victoryStats").innerHTML =
+        `<strong>Final Score:</strong> ${t ? t.score : 0} pts • <strong>Time Left:</strong> ${document.getElementById("timer").textContent}<br>` +
+        `<strong>Mistakes / Artifacts:</strong> ${totalMistakes}`;
+      const card = document.getElementById("victoryCard"); card.querySelectorAll(".confetti").forEach(e => e.remove());
+      const cols = ["#facc15","#38bdf8","#10b981","#fb7185","#a855f7","#fff"];
+      for (let i = 0; i < 34; i++) {
+        const c = document.createElement("div"); c.className = "confetti";
+        c.style.left = Math.random()*100 + "%"; c.style.top = "-20px";
+        c.style.background = cols[i % cols.length]; c.style.animationDelay = (Math.random()*2.2) + "s";
+        card.appendChild(c);
+      }
+      document.getElementById("victoryModal").classList.add("show");
+    }
+
+    window.resetGame = () => {
+      document.getElementById("victoryModal").classList.remove("show");
+      stageIdx = 0; totalMistakes = 0; mistakeStreak = 0; signalEnergy = 35; cullingPoints = 0;
+      teamDomainTimer = 0; glitchDomainTimer = 0; droneOverridden = false; extractionProg = 0;
+      teams.forEach(t => t.score = 0); squad.position.copy(START_POS);
+      camYaw = targetCamYaw = squadYaw = 0;
+      renderTeams(); renderStageHUD();
+    };
+
+    function lerpAngle(a, b, t) { const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + diff * Math.min(1, t); }
+
+    function drawBarrier(t) {
+      if (!doorPanel.visible) return;
+      barrierCtx.clearRect(0, 0, 256, 256);
+      barrierCtx.fillStyle = "rgba(15, 23, 42, 0.45)"; barrierCtx.fillRect(0, 0, 256, 256);
+      barrierCtx.strokeStyle = "rgba(245, 158, 11, 0.82)"; barrierCtx.lineWidth = 2;
+      const offset = (t * 38) % 32;
+      for (let i = -32; i < 288; i += 32) {
+        barrierCtx.beginPath(); barrierCtx.moveTo(0, i + offset); barrierCtx.lineTo(256, i + offset); barrierCtx.stroke();
+        barrierCtx.beginPath(); barrierCtx.moveTo(i, 0); barrierCtx.lineTo(i, 256); barrierCtx.stroke();
+      }
+      barrierCtx.fillStyle = "#fde68a"; barrierCtx.font = "bold 19px monospace";
+      barrierCtx.fillText("SIGIL LOCK", 68, 136);
+      barrierTex.needsUpdate = true;
+    }
+
+    function drawEmgScreens(t) {
+      emgScreens.forEach((s, idx) => {
+        const { ctx, canvas, tex, phase } = s;
+        ctx.fillStyle = "#061021"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 1;
+        for (let y = 24; y < 128; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+        const locked = solved[idx];
+        ctx.strokeStyle = locked ? "#10b981" : (glitchDomainTimer > 0 ? "#ef4444" : "#38bdf8");
+        ctx.lineWidth = 3.2; ctx.beginPath();
+        for (let x = 0; x < 256; x += 4) {
+          const env = Math.abs(Math.sin(x * 0.035 + t * 2.2 + phase));
+          const noise = locked ? Math.sin(x * 0.09 + t * 4) * 5 : (Math.sin(x * 0.45 + t * 19 + phase) * 18 + Math.cos(x * 0.17 - t * 11) * 12);
+          const y = 68 - env * (locked ? 24 : 36) + noise * (glitchDomainTimer > 0 ? 0.85 : 0.45);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = locked ? "#6ee7b7" : (glitchDomainTimer > 0 ? "#fca5a5" : "#fde68a");
+        ctx.font = "bold 16px monospace";
+        ctx.fillText(locked ? `✓ ${STAGES[stageIdx].sigils[idx]}` : `TOTEM ${idx+1} RAW`, 14, 24);
+        tex.needsUpdate = true;
+      });
+    }
+
+    function drawPressureHeat(isMoving, t) {
+      heatCtx.clearRect(0, 0, 128, 128);
+      const cx = 64 + THREE.MathUtils.clamp(squad.position.x * 12, -36, 36);
+      const cy = 64 + THREE.MathUtils.clamp((squad.position.z - 8.2) * 14, -36, 36);
+      const r = isMoving ? 24 + Math.sin(t * 14) * 3 : 18;
+      const g = heatCtx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      g.addColorStop(0, teamDomainTimer > 0 ? "rgba(16,185,129,0.85)" : (glitchDomainTimer > 0 ? "rgba(239,68,68,0.85)" : "rgba(245,158,11,0.75)"));
+      g.addColorStop(0.55, "rgba(56,189,248,0.4)");
+      g.addColorStop(1, "rgba(16,185,129,0)");
+      heatCtx.fillStyle = g; heatCtx.fillRect(0, 0, 128, 128);
+      heatTex.needsUpdate = true;
+    }
+
+    const clock = new THREE.Clock(), projVec = new THREE.Vector3();
+    function projectTag(el, worldPos) {
+      projVec.copy(worldPos).project(camera);
+      el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+      el.style.top  = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+      if (teamDomainTimer > 0) { teamDomainTimer = Math.max(0, teamDomainTimer - dt); updateCullingHUD(); }
+      if (glitchDomainTimer > 0) glitchDomainTimer = Math.max(0, glitchDomainTimer - dt);
+      camShake = Math.max(0, camShake - dt * 1.4);
+
+      if (keys['q'] || keys['arrowleft']) targetCamYaw += 2.3 * dt;
+      if (keys['r'] || keys['arrowright']) targetCamYaw -= 2.3 * dt;
+      if (keys['[']) camPitch = THREE.MathUtils.clamp(camPitch - 14 * dt, 4.2, 24.0);
+      if (keys[']']) camPitch = THREE.MathUtils.clamp(camPitch + 14 * dt, 4.2, 24.0);
+      camYaw = lerpAngle(camYaw, targetCamYaw, dt * 15);
+      camZoom = THREE.MathUtils.lerp(camZoom, targetCamZoom, dt * 10);
+
+      let ix = moveX, iz = moveZ;
+      if (keys['w'] || keys['arrowup']) iz -= 1;
+      if (keys['s'] || keys['arrowdown']) iz += 1;
+      if (keys['a'] || keys['arrowleft']) ix -= 1;
+      if (keys['d'] || keys['arrowright']) ix += 1;
+
+      const speedMag = Math.min(1, Math.hypot(ix, iz));
+      let isMoving = false;
+      if (!modalOpen && speedMag > 0.08) {
+        isMoving = true;
+        const dir = new THREE.Vector3(ix, 0, iz).normalize();
+        dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), camYaw);
+        squad.position.addScaledVector(dir, 10.2 * speedMag * dt);
+        const canEnterCorridor = doorUnlocked && Math.abs(squad.position.x) < 2.2;
+        const minZ = canEnterCorridor ? -44.5 : -15.6;
+        squad.position.z = THREE.MathUtils.clamp(squad.position.z, minZ, 11.8);
+        const maxX = squad.position.z < -16.2 ? 2.2 : 15.8;
+        squad.position.x = THREE.MathUtils.clamp(squad.position.x, -maxX, maxX);
+        squadYaw = lerpAngle(squadYaw, Math.atan2(dir.x, dir.z), dt * 13);
+        squad.rotation.y = squadYaw;
+      }
+
+      droneGroup.visible = !droneOverridden;
+      if (!droneOverridden && teamDomainTimer <= 0) {
+        droneGroup.position.x = Math.sin(t * 1.45) * 2.25;
+        droneGroup.position.y = 3.1 + Math.sin(t * 3.1) * 0.18;
+        droneBody.rotation.y += dt * 2.4;
+        droneBody.material.emissive.setHex(0xef4444); droneBeam.material.color.setHex(0xef4444);
+      } else if (!droneOverridden) {
+        droneBody.material.emissive.setHex(0x38bdf8); droneBeam.material.color.setHex(0x38bdf8);
+      }
+
+      inCorridor = squad.position.z < -16.8;
+      corridorFlashActive = inCorridor || (doorUnlocked && squad.position.z < -11.5);
+      updateCullingHUD();
+
+      const cadHud = document.getElementById("cadenceHud");
+      cadHud.classList.toggle("show", inCorridor && !modalOpen);
+      if (inCorridor) {
+        const needlePos = THREE.MathUtils.clamp(50 + (isMoving ? (speedMag - 0.55) * 90 : -42), 6, 94);
+        document.getElementById("cadenceNeedle").style.left = `${needlePos}%`;
+        const steady = isMoving && speedMag >= 0.32 && speedMag <= 0.88;
+        document.getElementById("cadenceText").textContent = steady
+          ? "CADENCE GATE • OPTIMAL GAIT RHYTHM"
+          : "CADENCE GATE • Walk steadily (avoid sprinting or stopping)";
+      }
+
+      const banner = document.getElementById("zoneBanner");
+      if (droneOverridden) {
+        banner.classList.remove("warn"); banner.classList.add("domain-on");
+        banner.textContent = "🔓 DRONE OVERRIDDEN (+250 PTS) • Hold inside the green extraction ring";
+      } else if (teamDomainTimer > 0) {
+        banner.classList.remove("warn"); banner.classList.add("domain-on");
+        banner.textContent = `⚡ DOMAIN ACTIVE • Click OVERRIDE DRONE or pass (${teamDomainTimer.toFixed(1)}s)`;
+      } else if (!droneOverridden && inCorridor && Math.abs(squad.position.z - droneGroup.position.z) < 4.2 && Math.abs(squad.position.x - droneGroup.position.x) < 1.55) {
+        banner.classList.remove("domain-on"); banner.classList.add("warn");
+        banner.textContent = "⚠ GLITCH DOMAIN HIT! Shift side or expand Domain";
+        if (droneAlertCooldown <= 0 && activeTeam()) {
+          activeTeam().score = Math.max(0, activeTeam().score - 10);
+          renderTeams(); droneAlertCooldown = 1.6; errorFlash = 0.7; glitchDomainTimer = 2.8; camShake = 0.25;
+        }
+      } else if (glitchDomainTimer > 0) {
+        banner.classList.remove("domain-on"); banner.classList.add("warn");
+        banner.textContent = "⚠ ENEMY GLITCH DOMAIN • Seal totems or expand Domain!";
+      } else if (inCorridor) {
+        banner.classList.remove("warn", "domain-on");
+        banner.textContent = "CORRIDOR TRANSIT • Reach the extraction ring at the end";
+      } else {
+        banner.classList.remove("warn", "domain-on");
+      }
+      droneAlertCooldown = Math.max(0, droneAlertCooldown - dt);
+
+      if (inCorridor && squad.position.distanceTo(new THREE.Vector3(0, 0, -42.5)) < 3.2 && !modalOpen) {
+        extractionProg = Math.min(1, extractionProg + dt * 0.45);
+        extractRing.scale.setScalar(1 + Math.sin(t * 8) * 0.08);
+        banner.classList.add("domain-on");
+        banner.textContent = `📡 CALIBRATING EXTRACTION RELAY... ${Math.round(extractionProg * 100)}%`;
+        if (extractionProg >= 1) {
+          if (stageIdx < STAGES.length - 1) { stageIdx++; squad.position.copy(START_POS); camYaw = targetCamYaw = squadYaw = 0; renderStageHUD(); }
+          else showVictory();
+        }
+      } else {
+        extractionProg = Math.max(0, extractionProg - dt * 0.25);
+      }
+
+      const positions = pGeo.attributes.position.array;
+      for (let i = 0; i < P_COUNT; i++) {
+        positions[i*3+1] += dt * (teamDomainTimer > 0 ? 2.2 : 0.72);
+        if (positions[i*3+1] > 7.5) positions[i*3+1] = 0.1;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+
+      if (shockwaveProg > 0) {
+        shockwaveProg += dt * 1.9;
+        const sc = 1 + shockwaveProg * 28;
+        shockRing.scale.set(sc, sc, 1); shockMat.opacity = Math.max(0, 1 - shockwaveProg);
+        if (shockwaveProg >= 1) shockwaveProg = 0;
+      }
+
+      errorFlash = Math.max(0, errorFlash - dt * 2.2);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, inCorridor ? 0.22 : 1.65, dt * 4);
+      dirLight.intensity  = THREE.MathUtils.lerp(dirLight.intensity,  inCorridor ? 0.24 : 2.25, dt * 4);
+
+      if (teamDomainTimer > 0) {
+        accentLight.color.setHex(0x10b981); pMat.color.setHex(0x34d399); scene.fog.color.setHex(0x07241c);
+      } else if (glitchDomainTimer > 0 || errorFlash > 0.15) {
+        accentLight.color.setHex(0xa855f7); pMat.color.setHex(0xf43f5e); scene.fog.color.setHex(0x1e0926);
+      } else {
+        accentLight.color.setHex(STAGES[stageIdx].accent); pMat.color.setHex(0xfde68a); scene.fog.color.setHex(inCorridor ? 0x060912 : 0x0c1322);
+      }
+      accentLight.intensity = 8.5 + errorFlash * 10 + (teamDomainTimer > 0 ? 4 : 0);
+
+      const swing = isMoving ? Math.sin(t * 12.5) * 0.75 : 0;
+      const auraAlpha = (signalEnergy >= 100 || teamDomainTimer > 0) ? 0.55 + Math.sin(t * 7) * 0.2 : 0.0;
+      chars.forEach((c, i) => {
+        const ph = swing * (i % 2 === 0 ? 1 : -1);
+        c.legL.rotation.x = ph; c.legR.rotation.x = -ph;
+        c.armL.rotation.x = -ph * 0.65;
+        c.armR.rotation.x = corridorFlashActive ? -0.35 + Math.sin(t * 5 + i) * 0.08 : ph * 0.65;
+        c.root.position.y = isMoving ? Math.abs(Math.sin(t * 12.5)) * 0.11 : 0;
+        c.spot.intensity = corridorFlashActive ? 28 : 0;
+        c.coneMat.opacity = THREE.MathUtils.lerp(c.coneMat.opacity, corridorFlashActive ? 0.14 : 0.0, dt * 5);
+        c.auraMat.opacity = auraAlpha; c.auraMat.color.setHex(teamDomainTimer > 0 ? 0x34d399 : 0xc084fc);
+      });
+
+      nearbyAction = null;
+      if (!modalOpen && !inCorridor) {
+        STATION_POS.forEach((sp, i) => {
+          if (squad.position.distanceTo(sp) < 3.4) { nearbyAction = () => openQuestion(i); promptText.textContent = `Seal Totem ${i+1}`; }
+        });
+        if (!doorUnlocked && squad.position.distanceTo(DOOR_POS) < 3.6) { nearbyAction = () => openSigilResonanceModal(); promptText.textContent = "Align Barrier Sigils"; }
+      }
+      promptEl.classList.toggle("show", Boolean(nearbyAction));
+
+      if (doorUnlocked && doorOpenProg < 1) {
+        doorOpenProg = Math.min(1, doorOpenProg + dt * 1.5);
+        doorMat.opacity = Math.max(0, 0.9 * (1 - doorOpenProg));
+        if (doorOpenProg >= 1) doorPanel.visible = false;
+      }
+
+      const baseDist = inCorridor ? 11.5 : 18.5;
+      const dist = baseDist * camZoom;
+      const desiredPitch = (inCorridor ? 6.8 : camPitch) * Math.sqrt(camZoom);
+      const anchor = camMode === "free"
+        ? freePivot
+        : new THREE.Vector3(squad.position.x * 0.75, 1.5, squad.position.z - 2.5);
+      const desiredCam = new THREE.Vector3(
+        anchor.x + Math.sin(camYaw) * dist,
+        THREE.MathUtils.lerp(camera.position.y, desiredPitch, dt * 8),
+        anchor.z + Math.cos(camYaw) * dist
+      );
+      camera.position.lerp(desiredCam, Math.min(1, dt * 11));
+      if (camShake > 0.01) { camera.position.x += (Math.random() - 0.5) * camShake; camera.position.y += (Math.random() - 0.5) * camShake; }
+      camera.lookAt(anchor.x, 1.4, anchor.z - 2.5);
+
+      drawBarrier(t); drawEmgScreens(t); drawPressureHeat(isMoving, t);
+      STATION_POS.forEach((sp, i) => projectTag(tagEls[i], new THREE.Vector3(sp.x, 3.8, sp.z)));
+      projectTag(doorTag, new THREE.Vector3(0, 5.1, -16.6));
+      renderer.render(scene, camera);
+    }
+
+    renderTeams(); renderStageHUD(); animate();
+  </script>
+</body>
+</html>
