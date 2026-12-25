@@ -1,1199 +1,1793 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Domain Gait Sanctuary v9 — Sigil Resonance & Drone Override</title>
-  <style>
-    :root {
-      --bg: #070b14;
-      --panel: rgba(11, 18, 32, 0.84);
-      --border: rgba(148, 163, 184, 0.22);
-      --accent: #10b981;
-      --cyan: #38bdf8;
-      --gold: #f59e0b;
-      --violet: #a855f7;
-      --bad: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); user-select: none; -webkit-user-select: none; }
-    #sceneMount { position: fixed; inset: 0; width: 100%; height: 100%; }
-
-    .hud-top {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 30;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      background: var(--panel); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 16px; padding: 10px 16px;
-      box-shadow: 0 18px 44px rgba(0,0,0,.45);
-    }
-    .brand-tag { font-size: 10px; font-weight: 900; letter-spacing: 1.5px; color: #38bdf8; text-transform: uppercase; }
-    .brand-title { margin: 2px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select, button { border-radius: 10px; padding: 7px 12px; font-size: 12.5px; border: 0; }
-    input, select { background: rgba(4, 9, 20, 0.85); color: var(--text); border: 1px solid rgba(148,163,184,0.28); }
-    button { background: linear-gradient(135deg, #10b981, #059669); color: #ecfdf5; font-weight: 800; cursor: pointer; transition: transform .12s, filter .15s; }
-    button:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    button.ghost { background: rgba(30, 41, 59, 0.88); color: var(--text); border: 1px solid rgba(148,163,184,0.28); }
-    .timer {
-      font-variant-numeric: tabular-nums; font-weight: 900; font-size: 14.5px;
-      background: rgba(4, 9, 20, 0.9); color: #fde68a; border: 1px solid rgba(245,158,11,0.45);
-      padding: 6px 12px; border-radius: 10px;
-    }
-
-    .domain-hud {
-      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 28;
-      display: flex; flex-direction: column; align-items: center; gap: 7px; width: min(540px, 94vw);
-      pointer-events: none;
-    }
-    .culling-strip {
-      width: 100%; display: flex; gap: 8px; align-items: center; justify-content: space-between;
-      background: rgba(8, 14, 26, 0.88); backdrop-filter: blur(14px);
-      border: 1px solid rgba(148,163,184,0.26); border-radius: 999px; padding: 5px 12px;
-      box-shadow: 0 10px 28px rgba(0,0,0,.42);
-    }
-    .cp-badge { font-size: 11px; font-weight: 900; color: #fde68a; letter-spacing: .5px; white-space: nowrap; }
-    .cp-badge.ready { color: #6ee7b7; }
-    .energy-bar-bg { flex: 1; height: 9px; background: rgba(15,23,42,0.95); border-radius: 999px; overflow: hidden; border: 1px solid rgba(148,163,184,0.2); }
-    .energy-bar-fill {
-      height: 100%; width: 35%; border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #a855f7, #10b981);
-      transition: width 0.25s ease;
-    }
-    .energy-pct { font-size: 10.5px; font-weight: 900; color: #e2e8f0; min-width: 44px; text-align: right; }
-
-    .zone-banner {
-      background: rgba(8, 14, 26, 0.9); border: 1px solid rgba(56, 189, 248, 0.5);
-      color: #e0f2fe; padding: 6px 16px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
-      white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
-      box-shadow: 0 8px 20px rgba(0,0,0,.35);
-    }
-    .zone-banner.warn { border-color: rgba(239, 68, 68, 0.85); color: #fecaca; background: rgba(69, 10, 10, 0.94); }
-    .zone-banner.domain-on { border-color: rgba(16, 185, 129, 0.9); color: #a7f3d0; background: rgba(6, 78, 59, 0.92); }
-
-    .action-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
-    .deploy-btn {
-      display: none;
-      background: linear-gradient(135deg, #0284c7, #7c3aed);
-      color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .8px;
-      padding: 8px 20px; border-radius: 999px; border: 1.5px solid #e0f2fe;
-      box-shadow: 0 0 26px rgba(124, 58, 237, 0.75);
-      animation: pulseDomain 1.15s infinite alternate;
-    }
-    .deploy-btn.show { display: inline-block; }
-    .override-btn {
-      display: none;
-      background: linear-gradient(135deg, #10b981, #0ea5e9);
-      color: #042f2e; font-size: 12px; font-weight: 900; letter-spacing: .8px;
-      padding: 8px 18px; border-radius: 999px; border: 1.5px solid #a7f3d0;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.8);
-    }
-    .override-btn.show { display: inline-block; }
-    @keyframes pulseDomain {
-      from { transform: scale(1); }
-      to   { transform: scale(1.05); }
-    }
-
-    /* Cadence Strip inside Corridor */
-    .cadence-hud {
-      position: fixed; bottom: 162px; left: 50%; transform: translateX(-50%); z-index: 28;
-      display: none; flex-direction: column; align-items: center; gap: 5px;
-      background: rgba(8, 14, 26, 0.9); border: 1px solid rgba(245, 158, 11, 0.65);
-      border-radius: 14px; padding: 8px 16px; width: min(380px, 90vw); pointer-events: none;
-    }
-    .cadence-hud.show { display: flex; }
-    .cadence-title { font-size: 11px; font-weight: 900; color: #fde68a; letter-spacing: .6px; }
-    .cadence-track { position: relative; width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; }
-    .cadence-zone { position: absolute; top: 0; bottom: 0; left: 32%; width: 36%; background: rgba(16, 185, 129, 0.35); border-left: 2px solid #10b981; border-right: 2px solid #10b981; }
-    .cadence-needle { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; border-radius: 999px; background: #f8fafc; box-shadow: 0 0 10px #38bdf8; left: 50%; }
-
-    .stick-zone {
-      position: fixed; bottom: 88px; left: 22px; z-index: 35;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-    }
-    .analog-wrap {
-      position: relative; width: 140px; height: 140px; border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, rgba(15,23,42,0.88), rgba(4,9,20,0.75));
-      border: 2px solid rgba(56, 189, 248, 0.65);
-      box-shadow: 0 14px 32px rgba(0,0,0,.55), inset 0 0 24px rgba(56,189,248,.16);
-      backdrop-filter: blur(8px); touch-action: none; cursor: grab;
-    }
-    .analog-wrap:active { cursor: grabbing; }
-    .analog-ring { position: absolute; inset: 22px; border-radius: 50%; border: 1px dashed rgba(148, 163, 184, 0.35); pointer-events: none; }
-    .analog-knob {
-      position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
-      border-radius: 50%; pointer-events: none;
-      background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7 70%, #0369a1);
-      border: 2px solid #e0f2fe; box-shadow: 0 6px 18px rgba(2,132,199,.6);
-      will-change: transform;
-    }
-    .stick-label { font-size: 10px; font-weight: 800; letter-spacing: .7px; color: #cbd5e1; text-shadow: 0 2px 6px #000; }
-
-    .orbit-hint {
-      position: fixed; bottom: 90px; right: 20px; z-index: 20;
-      background: rgba(8, 14, 26, 0.78); border: 1px solid rgba(148,163,184,0.28);
-      color: #cbd5e1; font-size: 10.5px; font-weight: 700; padding: 6px 13px; border-radius: 999px;
-      pointer-events: none;
-    }
-
-    .interact-prompt {
-      position: fixed; left: 50%; bottom: 114px; transform: translateX(-50%); z-index: 35;
-      display: none; align-items: center; gap: 10px;
-      background: rgba(6, 11, 23, 0.95); border: 2px solid #10b981; color: #ecfdf5;
-      padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 800;
-      box-shadow: 0 12px 30px rgba(0,0,0,.65); cursor: pointer;
-    }
-    .interact-prompt.show { display: flex; }
-    .key-badge { background: #10b981; color: #052e16; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 900; }
-
-    #labelsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
-    .node-tag {
-      position: absolute; transform: translate(-50%, -100%);
-      background: rgba(7, 13, 25, 0.88); border: 1.5px solid #38bdf8;
-      color: #f8fafc; padding: 4px 11px; border-radius: 999px;
-      font-size: 11px; font-weight: 800; white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0,0,0,.45);
-    }
-    .node-tag.done { border-color: #10b981; color: #6ee7b7; }
-    .node-tag.door { border-color: #f59e0b; color: #fde68a; }
-    .node-tag.door.unlocked { border-color: #10b981; background: rgba(6, 78, 59, 0.92); color: #ecfdf5; }
-
-    .hud-bottom {
-      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 30;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      pointer-events: none;
-    }
-    .hud-box {
-      pointer-events: auto;
-      background: var(--panel); backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: 16px; padding: 7px 13px;
-      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
-      box-shadow: 0 14px 36px rgba(0,0,0,.42);
-    }
-    .stage-chip { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: rgba(9,17,34,0.85); color: var(--muted); border: 1px solid #1e293b; }
-    .stage-chip.active { color: #7dd3fc; border-color: var(--cyan); background: rgba(12,35,58,0.9); }
-    .stage-chip.done { color: #6ee7b7; border-color: var(--accent); background: rgba(6,78,59,0.85); }
-    .key-chip { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 8px; background: rgba(6,11,23,0.85); color: var(--muted); border: 1.5px solid #334155; }
-    .key-chip.got { color: #6ee7b7; border-color: var(--accent); background: rgba(6,78,59,0.85); }
-    .pill { background: rgba(30,41,59,0.88); padding: 4px 9px; border-radius: 999px; font-size: 11px; }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 16, 0.78); backdrop-filter: blur(8px);
-      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
-    }
-    .modal-backdrop.show { display: flex; }
-    .modal-card {
-      background: linear-gradient(180deg, #13223e 0%, #091020 100%);
-      border: 2px solid var(--cyan); border-radius: 20px; padding: 24px;
-      max-width: 560px; width: 100%; box-shadow: 0 24px 64px rgba(0,0,0,.78);
-    }
-    .modal-card.door { border-color: var(--gold); }
-    .opts { display: grid; gap: 9px; margin-top: 14px; }
-    .opts button { text-align: left; background: #060b17; color: var(--text); border: 1px solid #334155; padding: 12px 14px; font-size: 14px; }
-    .opts button:hover { border-color: var(--cyan); }
-    .opts button.ok { background: #064e3b; border-color: var(--accent); color: #ecfdf5; }
-    .opts button.bad { background: #7f1d1d; border-color: var(--bad); color: #fef2f2; }
-
-    .sigil-slots { display: flex; justify-content: center; gap: 10px; margin: 14px 0 8px; }
-    .sigil-slot {
-      width: 72px; height: 54px; border-radius: 12px; border: 2px dashed #64748b;
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fde68a;
-      background: rgba(2,6,23,0.75);
-    }
-    .sigil-slot.filled { border-style: solid; border-color: #10b981; background: rgba(6,78,59,0.55); color: #a7f3d0; }
-    .sigil-pool { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .sigil-btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 11px 8px; font-size: 12.5px; }
-    .sigil-btn:disabled { opacity: 0.35; cursor: default; }
-
-    .victory {
-      position: fixed; inset: 0; background: rgba(3, 6, 15, 0.92); backdrop-filter: blur(10px);
-      display: none; align-items: center; justify-content: center; z-index: 90; padding: 20px;
-    }
-    .victory.show { display: flex; }
-    .victory-card {
-      background: linear-gradient(155deg, #0f172a 0%, #064e3b 100%);
-      border: 3px solid var(--accent); border-radius: 26px; padding: 32px 26px;
-      max-width: 600px; width: 100%; text-align: center; position: relative; overflow: hidden;
-    }
-    .confetti { position: absolute; width: 10px; height: 14px; border-radius: 2px; animation: fall 2.6s linear infinite; }
-    @keyframes fall { 0% { transform: translateY(-40px) rotate(0deg); opacity: 1; } 100% { transform: translateY(440px) rotate(540deg); opacity: 0; } }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>ALECTA D04 — Biomechanics Wing</title>
+<style>
+  :root{--cyan:#4fe3ff;--red:#ff2b2b}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#04060a;color:#cfe6f2;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas#c{display:block;width:100%;height:100%;touch-action:none}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 32%,rgba(0,0,0,.5) 70%,rgba(0,0,0,.93) 100%)}
+  #scan{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:.13;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,.10) 0,rgba(255,255,255,.10) 1px,transparent 1px,transparent 3px)}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:7;background:#ff1b1b;opacity:0;
+    transition:opacity .4s ease-out;mix-blend-mode:screen}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:8;padding:14px 16px;
+    display:flex;flex-direction:column;justify-content:space-between}
+  #wing{font-size:11px;letter-spacing:.3em;color:#6fd8ef;text-shadow:0 0 14px rgba(79,227,255,.6)}
+  #objective{font-size:12.5px;color:#93a9b8;margin-top:7px;max-width:min(72vw,520px);line-height:1.55}
+  #bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  #prompt{font-size:13.5px;color:#eaf7ff;background:rgba(6,14,20,.74);
+    border:1px solid rgba(79,227,255,.45);padding:8px 12px;border-radius:6px;opacity:0;transition:opacity .16s}
+  #prompt.on{opacity:1}
+  #crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;
+    background:rgba(200,240,255,.8);box-shadow:0 0 9px rgba(120,220,255,.9);z-index:8;pointer-events:none;opacity:.75}
+  #quiz{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(3,8,12,.82),rgba(2,4,6,.96));padding:18px}
+  #quiz.on{display:flex}
+  .qbox{width:min(680px,94vw);border:1px solid rgba(79,227,255,.35);background:linear-gradient(180deg,rgba(9,17,24,.97),rgba(5,10,15,.98));
+    box-shadow:0 0 60px rgba(0,140,190,.22),inset 0 0 60px rgba(0,60,90,.25);padding:22px 22px 18px;border-radius:8px}
+  #qtag{font-size:10.5px;letter-spacing:.3em;color:#ff4d4d;margin-bottom:12px;text-shadow:0 0 12px rgba(255,60,60,.6)}
+  #qtext{font-size:15px;line-height:1.62;color:#dceefb;margin-bottom:16px}
+  .opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;font:inherit;font-size:13.5px;
+    color:#bcd6e6;background:rgba(14,26,34,.9);border:1px solid rgba(90,150,180,.28);border-radius:5px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s}
+  .opt:hover{background:rgba(24,52,68,.95);border-color:rgba(79,227,255,.6);color:#eaf9ff}
+  .opt.good{border-color:#38ff9e;color:#9dffd0;background:rgba(6,40,24,.95)}
+  .opt.bad{border-color:#ff4d4d;color:#ffb3b3;background:rgba(46,6,8,.95)}
+  #qfeed{margin-top:12px;font-size:12.5px;color:#ff8b8b;min-height:18px;letter-spacing:.06em}
+  #start,#win{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#0a1620,#020406 75%)}
+  #win{display:none;background:radial-gradient(ellipse at 50% 40%,#07202a,#020406 75%)}
+  #start h1,#win h1{margin:0;font-size:clamp(30px,8vw,58px);letter-spacing:.22em;color:#e8fbff;
+    text-shadow:0 0 30px rgba(79,227,255,.55),0 0 90px rgba(255,40,40,.25)}
+  .sub{margin:10px 0 0;font-size:11px;letter-spacing:.42em;color:#5fb9d4}
+  .blurb{margin:26px 0 0;max-width:440px;font-size:13.5px;line-height:1.7;color:#8ba2b2}
+  #startBtn{margin-top:30px;padding:14px 34px;font:inherit;font-size:13px;letter-spacing:.28em;color:#04121a;
+    background:linear-gradient(180deg,#7ff0ff,#2bc3e0);border:0;border-radius:4px;cursor:pointer;
+    box-shadow:0 0 40px rgba(79,227,255,.45)}
+  #startBtn:active{transform:translateY(1px)}
+  .ctl{margin-top:26px;font-size:11px;letter-spacing:.14em;color:#4d6a7a}
+  #touch{position:fixed;inset:0;z-index:9;display:none;pointer-events:none}
+  #stick{position:absolute;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;
+    border:1px solid rgba(120,200,230,.28);background:rgba(10,22,30,.4);pointer-events:auto}
+  #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+    background:rgba(120,220,255,.28);border:1px solid rgba(160,240,255,.5)}
+  #useBtn{position:absolute;right:24px;bottom:38px;width:86px;height:86px;border-radius:50%;pointer-events:auto;
+    border:1px solid rgba(79,227,255,.5);background:rgba(10,30,40,.6);color:#bfefff;font:inherit;font-size:11px;
+    letter-spacing:.16em;display:flex;align-items:center;justify-content:center}
+</style>
 </head>
 <body>
-  <div id="sceneMount"></div>
-  <div id="labelsLayer"></div>
-
-  <div class="hud-top">
-    <div>
-      <div class="brand-tag">DOMAIN GAIT SANCTUARY v9 • SIGIL RESONANCE • DRONE OVERRIDE</div>
-      <h1 class="brand-title">Gait Lab: Culling Barrier</h1>
-    </div>
-    <div class="row">
-      <input id="teamName" placeholder="Team name..." />
-      <button id="addTeam">Create Team</button>
-      <button id="startTimer" class="ghost">Start 12:00</button>
-      <div class="timer" id="timer">12:00</div>
-    </div>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="scan"></div>
+<div id="flash"></div>
+<div id="crosshair"></div>
+<div id="hud">
+  <div>
+    <div id="wing">EMG LAB — WING 01</div>
+    <div id="objective">Reach the security terminal.</div>
   </div>
-
-  <div class="domain-hud">
-    <div class="culling-strip">
-      <span class="cp-badge" id="cpBadge">CULLING PTS: 0 / 300</span>
-      <div class="energy-bar-bg"><div class="energy-bar-fill" id="energyFill"></div></div>
-      <span class="energy-pct" id="energyPct">35%</span>
-    </div>
-    <div class="zone-banner" id="zoneBanner">COLONY 1: EMG LAB • Seal 3 totems (300 pts), align Sigils, then override the drone</div>
-    <div class="action-row">
-      <button class="deploy-btn" id="deployDomainBtn" onclick="activateTeamDomain()">⚡ EXPAND DOMAIN (2x PTS • FREEZE DRONE)</button>
-      <button class="override-btn" id="overrideDroneBtn" onclick="overrideDroneInDomain()">🔓 OVERRIDE DRONE (+250 PTS)</button>
-    </div>
+  <div id="bottom"><div id="prompt"></div><div></div></div>
+</div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <button id="useBtn">USE</button>
+</div>
+<div id="quiz">
+  <div class="qbox">
+    <div id="qtag">SECURITY TERMINAL — LOCKED</div>
+    <div id="qtext"></div>
+    <div id="qopts"></div>
+    <div id="qfeed"></div>
   </div>
+</div>
+<div id="start">
+  <h1>ALECTA D04</h1>
+  <p class="sub">BIOMECHANICS WING — LEVEL 4</p>
+  <p class="blurb">Five sealed labs. Nine blast doors. One way out.<br/>Something got loose in Deviations.</p>
+  <button id="startBtn">ENTER FACILITY</button>
+  <p class="ctl">WASD to move · mouse to look · E to interact</p>
+</div>
+<div id="win">
+  <h1>EXIT</h1>
+  <p class="sub">CONTAINMENT BREACH — SURVIVED</p>
+  <p class="blurb">You cleared all five wings and got through the outer blast door.</p>
+  <button id="startBtn2" style="margin-top:30px;padding:14px 34px;font:inherit;font-size:13px;letter-spacing:.28em;color:#04121a;background:linear-gradient(180deg,#7ff0ff,#2bc3e0);border:0;border-radius:4px;cursor:pointer">RE-ENTER</button>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
 
-  <div class="cadence-hud" id="cadenceHud">
-    <div class="cadence-title" id="cadenceText">CADENCE GATE • Keep steady pace inside green zone</div>
-    <div class="cadence-track">
-      <div class="cadence-zone"></div>
-      <div class="cadence-needle" id="cadenceNeedle"></div>
-    </div>
-  </div>
+/* ============================================================
+   ALECTA D04 — single file. three.js only external dependency.
+   ============================================================ */
 
-  <div class="stick-zone">
-    <div class="analog-wrap" id="movePad">
-      <div class="analog-ring"></div>
-      <div class="analog-knob" id="moveKnob"></div>
-    </div>
-    <div class="stick-label">MOVE (SMOOTH ANALOG)</div>
-  </div>
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 
-  <div class="orbit-hint" style="pointer-events:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-    <span>Cam:</span>
-    <button class="ghost" id="camModeBtn" style="padding:3px 8px;font-size:10.5px;">Follow</button>
-    <button class="ghost" id="camResetBtn" style="padding:3px 8px;font-size:10.5px;">Center (C)</button>
-    <span style="opacity:.8;">Drag • RMB • Q/E • Wheel</span>
-  </div>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04060a);
+scene.fog = new THREE.FogExp2(0x070c12, 0.016);
 
-  <div class="interact-prompt" id="interactPrompt">
-    <span class="key-badge">E / TAP</span>
-    <span id="interactText">Seal Totem 1</span>
-  </div>
+const camera = new THREE.PerspectiveCamera(74, window.innerWidth/window.innerHeight, 0.06, 420);
+camera.rotation.order = 'YXZ';
 
-  <div class="hud-bottom">
-    <div class="hud-box" id="stagesBar"></div>
-    <div class="hud-box">
-      <div class="row">
-        <strong>Team:</strong>
-        <select id="activeTeam"></select>
-        <span id="teamPills" class="row"></span>
-      </div>
-      <div class="row">
-        <span class="key-chip" id="k0">SIGIL 1: ?</span>
-        <span class="key-chip" id="k1">SIGIL 2: ?</span>
-        <span class="key-chip" id="k2">SIGIL 3: ?</span>
-      </div>
-      <div><strong>Colony:</strong> <span id="stageNum">1/5</span> • <strong>Score:</strong> <span id="score">0</span></div>
-    </div>
-  </div>
+addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
-  <div class="modal-backdrop" id="modal">
-    <div class="modal-card" id="modalCard">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span id="mTag" style="font-size:11px;font-weight:900;color:#38bdf8;letter-spacing:1px;">CULLING TOTEM</span>
-        <button class="ghost" onclick="closeModal()" style="padding:5px 10px;font-size:12px;">✕</button>
-      </div>
-      <h3 id="mTitle" style="margin:6px 0 4px;font-size:20px;"></h3>
-      <p id="mDesc" style="margin:0;color:#e2e8f0;font-size:15px;line-height:1.5;"></p>
-      <div id="mBody"></div>
-      <p id="mFeedback" style="margin:10px 0 0;font-size:13.5px;font-weight:700;"></p>
-    </div>
-  </div>
+/* ---------------- procedural textures ---------------- */
+function cv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
 
-  <div class="victory" id="victoryModal">
-    <div class="victory-card" id="victoryCard">
-      <div style="font-size:12px;font-weight:900;letter-spacing:2px;color:#6ee7b7;">BARRIER DISSOLVED • 5 / 5 COLONIES</div>
-      <h2 style="margin:8px 0 6px;font-size:32px;color:#fff;">CULLING GAME CLEARED!</h2>
-      <p id="victoryMsg" style="margin:0 0 14px;color:#d1fae5;font-size:16px;font-weight:700;"></p>
-      <div id="victoryStats" style="background:rgba(0,0,0,.35);border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;line-height:1.6;"></div>
-      <button onclick="resetGame()">Play Again (Colony 1)</button>
-    </div>
-  </div>
+function grain(x,w,h,amt){
+  const img=x.getImageData(0,0,w,h), d=img.data;
+  for(let i=0;i<d.length;i+=4){
+    const n=(Math.random()-0.5)*amt;
+    d[i]=Math.max(0,Math.min(255,d[i]+n));
+    d[i+1]=Math.max(0,Math.min(255,d[i+1]+n));
+    d[i+2]=Math.max(0,Math.min(255,d[i+2]+n));
+  }
+  x.putImageData(img,0,0);
+}
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+function metalTex(base, panels, rivets){
+  const S=512, c=cv(S,S), x=c.getContext('2d');
+  x.fillStyle=base; x.fillRect(0,0,S,S);
+  const g=x.createLinearGradient(0,0,0,S);
+  g.addColorStop(0,'rgba(255,255,255,.07)');
+  g.addColorStop(.5,'rgba(0,0,0,.04)');
+  g.addColorStop(1,'rgba(0,0,0,.26)');
+  x.fillStyle=g; x.fillRect(0,0,S,S);
+  grain(x,S,S,24);
+  for(let i=0;i<18;i++){
+    const rx=Math.random()*S, ry=Math.random()*S, rr=18+Math.random()*110;
+    const rg=x.createRadialGradient(rx,ry,0,rx,ry,rr);
+    rg.addColorStop(0,'rgba(4,6,9,.34)'); rg.addColorStop(1,'rgba(4,6,9,0)');
+    x.fillStyle=rg; x.beginPath(); x.arc(rx,ry,rr,0,7); x.fill();
+  }
+  const step=S/panels;
+  x.lineWidth=3; x.strokeStyle='rgba(3,5,8,.88)';
+  for(let i=0;i<=panels;i++){
+    x.beginPath(); x.moveTo(i*step,0); x.lineTo(i*step,S); x.stroke();
+    x.beginPath(); x.moveTo(0,i*step); x.lineTo(S,i*step); x.stroke();
+  }
+  x.lineWidth=1; x.strokeStyle='rgba(150,185,205,.11)';
+  for(let i=0;i<=panels;i++){
+    x.beginPath(); x.moveTo(i*step+2,0); x.lineTo(i*step+2,S); x.stroke();
+    x.beginPath(); x.moveTo(0,i*step+2); x.lineTo(S,i*step+2); x.stroke();
+  }
+  if(rivets){
+    for(let i=0;i<=panels;i++) for(let j=0;j<=panels;j++){
+      const px=i*step, py=j*step;
+      for(const o of [[10,10],[-10,10],[10,-10],[-10,-10]]){
+        x.fillStyle='rgba(0,0,0,.55)'; x.beginPath(); x.arc(px+o[0],py+o[1],2.6,0,7); x.fill();
+        x.fillStyle='rgba(170,200,220,.20)'; x.beginPath(); x.arc(px+o[0]-.6,py+o[1]-.6,1.5,0,7); x.fill();
       }
     }
-  </script>
+  }
+  for(let i=0;i<70;i++){
+    const sx=Math.random()*S, sy=Math.random()*S, len=6+Math.random()*46, a=(Math.random()-0.5)*1.1;
+    x.strokeStyle='rgba(180,205,220,'+(0.02+Math.random()*0.05)+')';
+    x.lineWidth=Math.random()<.7?0.7:1.4;
+    x.beginPath(); x.moveTo(sx,sy); x.lineTo(sx+Math.cos(a)*len, sy+Math.sin(a)*len); x.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=4; t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
 
-  <script type="module">
-    import * as THREE from 'three';
+function hazardTex(){
+  const S=256, c=cv(S,S), x=c.getContext('2d');
+  x.fillStyle='#0d0f11'; x.fillRect(0,0,S,S);
+  x.fillStyle='#d9a520'; x.lineWidth=0;
+  for(let i=-S;i<S*2;i+=64){
+    x.beginPath();
+    x.moveTo(i,0); x.lineTo(i+32,0); x.lineTo(i+32-S,S); x.lineTo(i-S,S);
+    x.closePath(); x.fill();
+  }
+  grain(x,S,S,18);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
 
-    const STAGES = [
-      { name: "1. EMG Lab", floor: 0x3b4d5e, wall: 0x263442, accent: 0x38bdf8, quota: 300,
-        sigils: ["RAW EMG", "RECTIFY", "ENVELOPE"],
-        qs: [
-          { title: "EMG Signal Pipeline", desc: "Which sequence turns negative EMG voltages positive and smooths the signal?",
-            opts: ["Raw EMG → Full-wave rectification → Low-pass filter", "Linear envelope → Raw EMG → Remove electrodes", "Pedograph → Rectification → Calorimetry"], ans: 0 },
-          { title: "Pedograph Pressure", desc: "On a pedograph (elastic mat on edge-lit glass), higher pressure causes:",
-            opts: ["Darker area / false-color shift", "Lowest ridge turns white", "No visible change"], ans: 0 },
-          { title: "Indirect Calorimetry", desc: "Indirect calorimetry estimates walking energy cost by measuring:",
-            opts: ["O₂ consumed & CO₂ produced", "Nitrogen & Helium", "Walking speed only"], ans: 0 }
-        ]
-      },
-      { name: "2. Electrodes", floor: 0x4a3f63, wall: 0x2d2540, accent: 0xc084fc, quota: 300,
-        sigils: ["SURFACE", "FINE WIRE", "MMT 5%"],
-        qs: [
-          { title: "Deep Muscles", desc: "Which electrode type records EMG from deep muscles?",
-            opts: ["Fine wire electrodes", "Glass plate mirror", "Harris-Beath mat"], ans: 0 },
-          { title: "Fine Wire Risk", desc: "Which is a documented disadvantage of fine wire electrodes?",
-            opts: ["Invasive & requires a license", "Zero wires needed", "Measures CO₂ instead"], ans: 0 },
-          { title: "Activation Threshold", desc: "Muscle activation requires at least ___% of max MMT electrical activity for 5% of the cycle:",
-            opts: ["5%", "50%", "90%"], ans: 0 }
-        ]
-      },
-      { name: "3. Deviations", floor: 0x5c3a4c, wall: 0x3a2230, accent: 0xfb7185, quota: 300,
-        sigils: ["CONTINUOUS", "IN PHASE", "NORMAL ENV"],
-        qs: [
-          { title: "Timing Deviation", desc: "EMG uninterrupted for 90% or more of the gait cycle is:",
-            opts: ["Continuous", "Curtailed", "Delayed"], ans: 0 },
-          { title: "Out of Phase", desc: "An 'Out of Phase' EMG timing deviation means:",
-            opts: ["Swing or stance time reversed", "Value above normal band", "Early termination"], ans: 0 },
-          { title: "Amplitude Fault", desc: "An EMG value greater than the normal band is labeled:",
-            opts: ["Excessive", "Inadequate", "Premature"], ans: 0 }
-        ]
-      },
-      { name: "4. Pressure", floor: 0x2d545e, wall: 0x1b363d, accent: 0x2dd4bf, quota: 300,
-        sigils: ["HARRIS MAT", "PEDAR", "OLD SHOES"],
-        qs: [
-          { title: "Harris-Beath Mat", desc: "On a Harris mat, the lowest ridges sit under:",
-            opts: ["Highest pressure", "Lowest pressure", "Zero contact"], ans: 0 },
-          { title: "Pedar In-Shoe", desc: "Key advantage of Pedar in-shoe devices:",
-            opts: ["Evaluates orthotics in real use", "Higher resolution than plates", "No cables at all"], ans: 0 },
-          { title: "Shoe Inspection", desc: "For a glass plate exam, patients should bring their:",
-            opts: ["Oldest shoes", "Brand-new shoes", "No shoes ever"], ans: 0 }
-        ]
-      },
-      { name: "5. Final Exit", floor: 0x2e5749, wall: 0x1c382f, accent: 0x34d399, quota: 300,
-        sigils: ["4M SPEED", "DUAL-TASK", "6MWT END"],
-        qs: [
-          { title: "Gait Speed", desc: "Which clinical test specifically measures gait speed?",
-            opts: ["4-Meter Walk Test", "6-Minute Walk Test", "Falls Efficacy Scale"], ans: 0 },
-          { title: "Dual-Task Gait", desc: "Which measure tests gait under divided attention?",
-            opts: ["While Walking Talking Test", "5-Times Sit to Stand", "Harris-Beath mat"], ans: 0 },
-          { title: "Endurance", desc: "Which test assesses gait endurance?",
-            opts: ["6-Minute Walk Test", "Timed Up and Go (TUG)", "Berg Balance Scale"], ans: 0 }
-        ]
+function screenTex(kind){
+  const W=256,H=170,c=cv(W,H),x=c.getContext('2d');
+  x.fillStyle='#04121a'; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(79,227,255,.14)'; x.lineWidth=1;
+  for(let i=0;i<W;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,H); x.stroke(); }
+  for(let i=0;i<H;i+=16){ x.beginPath(); x.moveTo(0,i); x.lineTo(W,i); x.stroke(); }
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.userData={ctx:x,W,H,kind,t};
+  return t;
+}
+
+function drawScreen(t, phase){
+  const {ctx:x,W,H,kind}=t.userData;
+  x.fillStyle='#04121a'; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(79,227,255,.12)'; x.lineWidth=1;
+  for(let i=0;i<W;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,H); x.stroke(); }
+  for(let i=0;i<H;i+=16){ x.beginPath(); x.moveTo(0,i); x.lineTo(W,i); x.stroke(); }
+  if(kind==='wave'){
+    x.strokeStyle='#4fe3ff'; x.lineWidth=2; x.beginPath();
+    for(let i=0;i<W;i++){
+      const v=Math.sin(i*0.09+phase*3)*0.35+Math.sin(i*0.31+phase*5)*0.18+Math.sin(i*0.7+phase)*0.08;
+      const y=H/2+v*52;
+      i?x.lineTo(i,y):x.moveTo(i,y);
+    }
+    x.stroke();
+    x.fillStyle='rgba(79,227,255,.75)'; x.font='10px monospace';
+    x.fillText('EMG  CH1  '+ (phase%9).toFixed(2) +' mV', 8, 16);
+  } else if(kind==='warn'){
+    const on = (Math.sin(phase*4)>0);
+    x.fillStyle = on? 'rgba(255,40,40,.85)' : 'rgba(255,40,40,.35)';
+    x.font='bold 22px monospace'; x.fillText('CONTAINMENT', 18, 62);
+    x.fillText('BREACH', 18, 90);
+    x.fillStyle='rgba(255,120,120,.8)'; x.font='11px monospace';
+    x.fillText('SECTOR D — QUARANTINE', 18, 120);
+  } else {
+    x.fillStyle='rgba(79,227,255,.85)'; x.font='11px monospace';
+    const lines=['SYS: ONLINE','PRESSURE: 101.4 kPa','GAIT ARRAY: ARMED','DOOR: SEALED'];
+    lines.forEach((l,i)=>x.fillText(l, 10, 26+i*18));
+    const b = Math.floor(phase*2)%6;
+    x.fillStyle='rgba(255,60,60,.9)'; x.fillRect(W-26, 12, 12, 8+b*3);
+  }
+  t.needsUpdate = true;
+}
+
+/* ---------------- materials ---------------- */
+const T = {
+  wall: metalTex('#333c45', 4, true),
+  wall2: metalTex('#3a444f', 3, true),
+  floor: metalTex('#232c34', 6, false),
+  ceil: metalTex('#1a2229', 4, false),
+  door: metalTex('#414b57', 3, true),
+  hazard: hazardTex()
+};
+T.wall.repeat.set(2,2);
+T.wall2.repeat.set(2,2);
+T.floor.repeat.set(4,4);
+T.ceil.repeat.set(4,4);
+T.door.repeat.set(1.6,1.6);
+T.hazard.repeat.set(3,1);
+
+const M = {
+  wall:      new THREE.MeshStandardMaterial({map:T.wall, roughness:.68, metalness:.5}),
+  wallDark:  new THREE.MeshStandardMaterial({map:T.wall2, roughness:.72, metalness:.45}),
+  floor:     new THREE.MeshStandardMaterial({map:T.floor, roughness:.36, metalness:.72}),
+  ceil:      new THREE.MeshStandardMaterial({map:T.ceil, roughness:.9, metalness:.3}),
+  door:      new THREE.MeshStandardMaterial({map:T.door, roughness:.5, metalness:.68}),
+  dark:      new THREE.MeshStandardMaterial({color:0x232b33, roughness:.74, metalness:.45}),
+  steel:     new THREE.MeshStandardMaterial({color:0x4d5865, roughness:.42, metalness:.8}),
+  steelLite: new THREE.MeshStandardMaterial({color:0x8b9aa6, roughness:.38, metalness:.75}),
+  rust:      new THREE.MeshStandardMaterial({color:0x5b3a26, roughness:.88, metalness:.3}),
+  hazard:    new THREE.MeshStandardMaterial({map:T.hazard, roughness:.7, metalness:.4}),
+  red:       new THREE.MeshStandardMaterial({color:0x2a0507, emissive:0xff1a1a, emissiveIntensity:2.6, roughness:1, metalness:0}),
+  redDim:    new THREE.MeshStandardMaterial({color:0x1a0304, emissive:0xff1a1a, emissiveIntensity:1.1, roughness:1, metalness:0}),
+  cyan:      new THREE.MeshStandardMaterial({color:0x04222a, emissive:0x4fe3ff, emissiveIntensity:2.8, roughness:1, metalness:0}),
+  panel:     new THREE.MeshStandardMaterial({color:0x0d1a22, emissive:0xcfeeff, emissiveIntensity:2.4, roughness:1, metalness:0}),
+  amber:     new THREE.MeshStandardMaterial({color:0x2a1a02, emissive:0xffa01e, emissiveIntensity:2.0, roughness:1, metalness:0}),
+  green:     new THREE.MeshStandardMaterial({color:0x02200f, emissive:0x38ff9e, emissiveIntensity:2.0, roughness:1, metalness:0}),
+  glass:     new THREE.MeshPhysicalMaterial({color:0x7fe6ff, transparent:true, opacity:.14, roughness:.06, metalness:0, side:THREE.DoubleSide}),
+  beam:      new THREE.MeshBasicMaterial({color:0x8df3ff, transparent:true, opacity:.92, blending:THREE.AdditiveBlending, depthWrite:false}),
+  beamRed:   new THREE.MeshBasicMaterial({color:0xff5a5a, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false}),
+  organic:   new THREE.MeshStandardMaterial({color:0x1b0a10, roughness:.5, metalness:.28, emissive:0x2a0008, emissiveIntensity:.9}),
+  organic2:  new THREE.MeshStandardMaterial({color:0x2a0f16, roughness:.62, metalness:.2, emissive:0x3a0008, emissiveIntensity:.7})
+};
+
+
+/* ---------------- environment ---------------- */
+function envTex(){
+  const W=1024,H=512,c=cv(W,H),x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#16222c'); g.addColorStop(.42,'#1d2b36');
+  g.addColorStop(.5,'#24333f'); g.addColorStop(.62,'#131c24'); g.addColorStop(1,'#070a0d');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  for(let i=0;i<10;i++){
+    const cx=Math.random()*W, cy=40+Math.random()*120, rr=40+Math.random()*90;
+    const rg=x.createRadialGradient(cx,cy,0,cx,cy,rr);
+    rg.addColorStop(0,'rgba(150,220,255,.55)'); rg.addColorStop(1,'rgba(150,220,255,0)');
+    x.fillStyle=rg; x.beginPath(); x.arc(cx,cy,rr,0,7); x.fill();
+  }
+  for(let i=0;i<5;i++){
+    const cx=Math.random()*W, cy=300+Math.random()*120, rr=50+Math.random()*90;
+    const rg=x.createRadialGradient(cx,cy,0,cx,cy,rr);
+    rg.addColorStop(0,'rgba(255,70,60,.30)'); rg.addColorStop(1,'rgba(255,70,60,0)');
+    x.fillStyle=rg; x.beginPath(); x.arc(cx,cy,rr,0,7); x.fill();
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromEquirectangular(envTex()).texture;
+for(const k in M){ if(M[k].isMeshStandardMaterial || M[k].isMeshPhysicalMaterial){ M[k].envMapIntensity = 0.75; } }
+M.red.envMapIntensity = 0.1; M.cyan.envMapIntensity = 0.1;
+M.amber.envMapIntensity = 0.1; M.green.envMapIntensity = 0.1;
+M.redDim.envMapIntensity = 0.1;
+
+/* ---------------- world helpers ---------------- */
+const world = new THREE.Group();
+scene.add(world);
+
+const colliders = [];
+function addCollider(x,z,w,d,rotY){
+  const swap = rotY ? Math.abs(Math.sin(rotY)) > .5 : false;
+  const ww = swap ? d : w, dd = swap ? w : d;
+  const c = {x1:x-ww/2, x2:x+ww/2, z1:z-dd/2, z2:z+dd/2, active:true};
+  colliders.push(c);
+  return c;
+}
+
+function addBox(w,h,d,x,y,z,mat,opts){
+  opts = opts || {};
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z);
+  if(opts.rotY) m.rotation.y = opts.rotY;
+  (opts.parent || world).add(m);
+  if(opts.collide) addCollider(x,z,w,d,opts.rotY||0);
+  return m;
+}
+
+const fixtures = [];   // light sources for the dynamic pool
+function addFixture(x,y,z,color,intensity,dist){
+  fixtures.push({p:new THREE.Vector3(x,y,z), c:new THREE.Color(color), i:intensity, d:dist||16});
+}
+
+/* ================= LEVEL ================= */
+const WH = 6.4;
+const DW = 5.0;    // door opening width
+const DH = 4.6;    // door opening height
+
+function wallX(z,x1,x2,gapC,gapW){
+  const t=0.6;
+  if(gapC===undefined||gapC===null){ addBox(x2-x1,WH,t,(x1+x2)/2,WH/2,z,M.wall,{collide:true}); return; }
+  const lw=(gapC-gapW/2)-x1;
+  if(lw>0.05) addBox(lw,WH,t,x1+lw/2,WH/2,z,M.wall,{collide:true});
+  const rw=x2-(gapC+gapW/2);
+  if(rw>0.05) addBox(rw,WH,t,gapC+gapW/2+rw/2,WH/2,z,M.wall,{collide:true});
+  addBox(gapW,WH-DH,t,gapC,DH+(WH-DH)/2,z,M.wall,{collide:false});
+}
+function wallZ(x,z1,z2,gapC,gapW){
+  const t=0.6;
+  if(gapC===undefined||gapC===null){ addBox(t,WH,z2-z1,x,WH/2,(z1+z2)/2,M.wall,{collide:true}); return; }
+  const lz=(gapC-gapW/2)-z1;
+  if(lz>0.05) addBox(t,WH,lz,x,WH/2,z1+lz/2,M.wall,{collide:true});
+  const rz=z2-(gapC+gapW/2);
+  if(rz>0.05) addBox(t,WH,rz,x,WH/2,gapC+gapW/2+rz/2,M.wall,{collide:true});
+  addBox(t,WH-DH,gapW,x,DH+(WH-DH)/2,gapC,M.wall,{collide:false});
+}
+
+function doorFrame(z,gapC){
+  addBox(0.9,DH,1.0,gapC-DW/2-0.3,DH/2,z,M.steel);
+  addBox(0.9,DH,1.0,gapC+DW/2+0.3,DH/2,z,M.steel);
+  addBox(DW+2.2,0.7,1.0,gapC,DH+0.35,z,M.steel);
+  addBox(DW+1.4,0.16,1.06,gapC,DH+0.1,z,M.redDim);
+  addBox(0.22,DH*0.8,0.9,gapC-DW/2-0.72,DH*0.4,z,M.red);
+  addBox(0.22,DH*0.8,0.9,gapC+DW/2+0.72,DH*0.4,z,M.red);
+  addFixture(gapC-DW/2-0.6,3,z,0xff2222,1.5,11);
+  addFixture(gapC+DW/2+0.6,3,z,0xff2222,1.5,11);
+}
+
+function roomShell(cx,cz,w,d,opt){
+  opt = opt || {};
+  addBox(w,0.4,d,cx,-0.2,cz,M.floor);
+  addBox(w,0.4,d,cx,WH+0.2,cz,M.ceil);
+  if(typeof opt.nGap==='number') wallX(cz-d/2, cx-w/2, cx+w/2, 0, opt.nGap);
+  else wallX(cz-d/2, cx-w/2, cx+w/2);
+  if(typeof opt.sGap==='number') wallX(cz+d/2, cx-w/2, cx+w/2, 0, opt.sGap);
+  else wallX(cz+d/2, cx-w/2, cx+w/2);
+  wallZ(cx-w/2, cz-d/2, cz+d/2, null, 0);
+  wallZ(cx+w/2, cz-d/2, cz+d/2, null, 0);
+  // ceiling light housings
+  const nx = Math.max(2, Math.round(w/10));
+  const nz = Math.max(2, Math.round(d/10));
+  for(let i=0;i<nx;i++){
+    for(let j=0;j<nz;j++){
+      const px = cx - w/2 + (i+0.5)*(w/nx);
+      const pz = cz - d/2 + (j+0.5)*(d/nz);
+      addBox(w/nx*0.5,0.16,0.55,px,WH-0.12,pz,M.panel);
+      addBox(w/nx*0.62,0.06,0.7,px,WH-0.24,pz,M.steel);
+      addFixture(px,WH-0.8,pz,0xbfe4ff,1.7,20);
+    }
+  }
+}
+
+
+function sideBanks(cx,cz,w,d,h){
+  const bh = h || 4.3;
+  const depth = 2.5;
+  for(const side of [-1,1]){
+    const x = cx + side*(w/2 - depth/2);
+    const len = d - 5;
+    addBox(depth, bh, len, x, bh/2, cz, M.wallDark, {collide:true});
+    addBox(depth*1.02, 0.22, len, x, bh+0.11, cz, M.steel);
+    for(let i=0;i<Math.floor(len/2.6);i++){
+      const z = cz - len/2 + 1.4 + i*2.6;
+      addBox(depth*0.96, 0.1, 1.7, x, 0.85, z, M.steel);
+      addBox(0.1, 0.5, 0.14, x - side*(depth/2 - 0.05), 1.9, z, i%2 ? M.cyan : M.redDim);
+    }
+    for(let i=0;i<3;i++){
+      addBox(depth*0.99, 0.09, len*0.9, x, 2.35 + i*0.62, cz, M.dark);
+    }
+    pipeRun(x - side*0.75, cz-len/2, cz+len/2, bh+0.42, 0.2, M.rust);
+    pipeRun(x - side*0.45, cz-len/2, cz+len/2, bh+0.2, 0.13, M.steel);
+    addBox(0.13, 0.13, len*0.96, x - side*(depth/2-0.12), bh-0.35, cz, M.redDim);
+    addFixture(x - side*0.6, 2.4, cz, 0xff2a2a, 0.85, 15);
+  }
+  const ducts = Math.max(2, Math.round((d-6)/6));
+  for(let i=0;i<ducts;i++){
+    const z = cz - (d-6)/2 + (i+0.5)*((d-6)/ducts);
+    addBox(w-3.4, 0.62, 0.9, cx, WH-0.62, z, M.wallDark);
+    addBox(w-3.6, 0.12, 0.2, cx, WH-0.95, z, M.dark);
+    if(i%2===0) addBox(1.1, 0.7, 0.3, cx - (w/2-4), WH-0.62, z, M.rust);
+  }
+}
+
+function corridor(x1,z1,x2,z2){
+  const cx=(x1+x2)/2, cz=(z1+z2)/2, w=Math.abs(x2-x1), d=Math.abs(z2-z1);
+  addBox(w,0.4,d,cx,-0.2,cz,M.floor);
+  addBox(w,0.4,d,cx,WH+0.2,cz,M.ceil);
+  wallZ(x1, z1, z2, null, 0);
+  wallZ(x2, z1, z2, null, 0);
+  const len = Math.max(w,d);
+  const steps = Math.max(1, Math.round(len/7));
+  for(let i=0;i<steps;i++){
+    const t=(i+0.5)/steps;
+    const px = cx, pz = cz - d/2 + t*d;
+    addBox(0.16,0.16,2.2, x1+0.35, 4.9, pz, M.redDim);
+    addBox(0.16,0.16,2.2, x2-0.35, 4.9, pz, M.redDim);
+    addFixture(px,4.2,pz,0xff2a2a,1.0,13);
+  }
+  // floor pipes
+  addBox(0.3,0.3,len-1, x1+0.55,0.15,cz,M.rust);
+  addBox(0.3,0.3,len-1, x2-0.55,0.15,cz,M.rust);
+}
+
+/* ---- props ---- */
+function console3(x,z,rotY,kind){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY||0; world.add(g);
+  addBox(1.7,1.15,0.85,0,0.58,0,M.dark,{parent:g});
+  addBox(1.5,0.5,0.08,0,1.02,-0.4,new THREE.MeshStandardMaterial({color:0x0a1218,roughness:.4,metalness:.5}),{parent:g});
+  const st=screenTex(kind||'wave');
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.35,0.9),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.25,roughness:.5}));
+  sc.position.set(0,1.35,-0.36); sc.rotation.x=-0.24; g.add(sc);
+  addBox(0.16,0.16,0.16,-0.55,1.18,-0.34,M.cyan,{parent:g});
+  addBox(0.16,0.16,0.16,0.55,1.18,-0.34,M.red,{parent:g});
+  screens.push(st);
+  addCollider(x,z,1.7,0.85,rotY||0);
+  addFixture(x,1.6,z,0x3fd0ff,1.2,9);
+  return g;
+}
+
+function rack(x,z,rotY,h){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY||0; world.add(g);
+  h=h||2.6;
+  addBox(1.2,h,0.9,0,h/2,0,M.wallDark,{parent:g});
+  for(let i=0;i<Math.floor(h/0.45);i++){
+    addBox(0.95,0.06,0.06,0,0.35+i*0.42,-0.47,i%3===0?M.cyan:(i%3===1?M.redDim:M.amber),{parent:g});
+  }
+  addCollider(x,z,1.2,0.9,rotY||0);
+  return g;
+}
+
+function pipeRun(x,z1,z2,y,r,mat){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r||0.16,r||0.16,Math.abs(z2-z1),10), mat||M.rust);
+  m.rotation.x=Math.PI/2; m.position.set(x,y,(z1+z2)/2); world.add(m);
+  return m;
+}
+
+function cableBundle(x,z1,z2,y){
+  const pts=[];
+  const n=6;
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    pts.push(new THREE.Vector3(x+Math.sin(t*7)*0.12, y+Math.sin(t*Math.PI)*0.35+Math.sin(t*11)*0.05, z1+(z2-z1)*t));
+  }
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,32,0.05,6,false), M.dark);
+  world.add(m); return m;
+}
+
+const gears=[];
+function gear(x,y,z,r,thick,rotY){
+  const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rotY||0; world.add(g);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r,r,thick,22), M.steel);
+  body.rotation.x=Math.PI/2; g.add(body);
+  const teeth=Math.max(10,Math.round(r*7));
+  for(let i=0;i<teeth;i++){
+    const a=i/teeth*Math.PI*2;
+    const t=new THREE.Mesh(new THREE.BoxGeometry(r*0.2,thick*0.9,r*0.24), M.steelLite);
+    t.position.set(Math.cos(a)*r*1.05, Math.sin(a)*r*1.05, 0);
+    t.rotation.z=a; g.add(t);
+  }
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.2,r*0.2,thick*1.3,12), M.dark);
+  hub.rotation.x=Math.PI/2; g.add(hub);
+  for(let i=0;i<5;i++){
+    const a=i/5*Math.PI*2;
+    const sp=new THREE.Mesh(new THREE.BoxGeometry(r*0.09,thick*1.05,r*1.7), M.dark);
+    sp.rotation.z=a; g.add(sp);
+  }
+  gears.push({g, s:(Math.random()>.5?1:-1)*(0.14+Math.random()*0.22)});
+  return g;
+}
+
+function crate(x,z,s,rotY){
+  const m=addBox(s,s*0.85,s,x,s*0.42,z,M.wallDark,{rotY:rotY||0,collide:true});
+  addBox(s*1.02,0.08,s*1.02,x,s*0.72,z,M.hazard,{rotY:rotY||0});
+  return m;
+}
+
+function lampPost(x,z,color){
+  addBox(0.18,3.2,0.18,x,1.6,z,M.steel,{collide:true});
+  addBox(0.5,0.5,0.5,x,3.35,z,color);
+  addFixture(x,3.2,z, color===M.red?0xff2020:(color===M.cyan?0x4fe3ff:0xffa01e),1.4,12);
+}
+
+const screens=[];
+
+/* ---------------- blast doors ---------------- */
+const doors = {};
+function blastDoor(id, x, z, quizKey){
+  const g = new THREE.Group();
+  g.position.set(x,0,z);
+  world.add(g);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(DW-0.12, DH, 0.6), M.door);
+  slab.position.y = DH/2; g.add(slab);
+  addBox(DW-1.5, DH-1.1, 0.14, 0, DH/2, -0.34, M.steel, {parent:g});
+  addBox(DW-2.3, 0.42, 0.1, 0, DH*0.6, -0.42, M.dark, {parent:g});
+  addBox(DW-1.0, 0.3, 0.1, 0, 0.55, -0.34, M.hazard, {parent:g});
+  addBox(0.14, DH*0.88, 0.22, -(DW/2-0.42), DH/2, -0.36, M.red, {parent:g});
+  addBox(0.14, DH*0.88, 0.22,  (DW/2-0.42), DH/2, -0.36, M.red, {parent:g});
+  const st = screenTex('sys');
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.48),
+    new THREE.MeshStandardMaterial({map:st, emissiveMap:st, emissive:0xffffff, emissiveIntensity:1.7, roughness:.4}));
+  sc.position.set(0, DH*0.78, -0.44); g.add(sc);
+  screens.push(st);
+  const col = addCollider(x, z, DW, 0.7, 0);
+  const d = {id, g, col, open:false, moving:false, y:0, quizKey, sc:st};
+  doors[id] = d;
+  addFixture(x, 2.2, z-1.2, 0xff2a2a, 1.6, 12);
+  return d;
+}
+
+function openDoor(id){
+  const d = doors[id];
+  if(!d || d.open || d.moving) return;
+  d.moving = true;
+  d.col.active = false;
+  beep(180, 0.35, 'sawtooth', 0.14);
+}
+
+/* ---------------- terminals ---------------- */
+const interactables = [];
+function terminal(x,z,rotY,quizKey,doorId,label){
+  const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rotY||0; world.add(g);
+  addBox(1.15,1.12,0.8,0,0.56,0,M.dark,{parent:g});
+  addBox(1.35,0.12,0.95,0,1.18,0,M.steel,{parent:g});
+  addBox(0.9,0.35,0.5,0,1.34,0.06,M.steel,{parent:g});
+  const st = screenTex('sys');
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.58),
+    new THREE.MeshStandardMaterial({map:st, emissiveMap:st, emissive:0xffffff, emissiveIntensity:1.7, roughness:.4}));
+  sc.position.set(0,1.44,-0.2); sc.rotation.x = -0.55; g.add(sc);
+  screens.push(st);
+  addBox(0.07,0.42,0.07,-0.5,1.44,-0.18,M.red,{parent:g});
+  addBox(0.07,0.42,0.07, 0.5,1.44,-0.18,M.red,{parent:g});
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1.7,2.1,1.3),
+    new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
+  hit.position.set(0,1.05,0); g.add(hit);
+  addCollider(x,z,1.15,0.8,rotY||0);
+  interactables.push({mesh:hit, quizKey, doorId, label:label||'SECURITY TERMINAL', used:false, door:doorId});
+  addFixture(x,1.8,z,0xff3a3a,1.3,9);
+  return g;
+}
+
+
+/* ---------------- wayfinding + exhibits ---------------- */
+const beacons = [], guides = [];
+
+function signTex(text, sub){
+  const c=cv(512,128), x=c.getContext('2d');
+  x.fillStyle='#06131b'; x.fillRect(0,0,512,128);
+  x.strokeStyle='rgba(79,227,255,.55)'; x.lineWidth=4; x.strokeRect(6,6,500,116);
+  x.textAlign='center';
+  x.fillStyle='#9df1ff'; x.font='bold 40px monospace';
+  x.fillText(text, 256, 58);
+  if(sub){ x.fillStyle='rgba(255,110,110,.95)'; x.font='bold 20px monospace'; x.fillText(sub, 256, 96); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+function terminalBeacon(x,z){
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,3.4,10),
+    new THREE.MeshBasicMaterial({color:0x4fe3ff,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}));
+  col.position.set(x,1.7,z); world.add(col);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.05,8,26), M.cyan);
+  ring.rotation.x=Math.PI/2; ring.position.set(x,0.1,z); world.add(ring);
+  const st=signTex('TERMINAL','SOLVE TO UNLOCK');
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.9,0.72),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.7,side:THREE.DoubleSide}));
+  sign.position.set(x,3.85,z); world.add(sign);
+  beacons.push({col,ring,sign,ph:Math.random()*6});
+  addFixture(x,3.4,z,0x4fe3ff,1.2,11);
+}
+
+function deviceTex(kind, label){
+  const W=512,H=384,c=cv(W,H),x=c.getContext('2d');
+  x.fillStyle='#06121a'; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(79,227,255,.45)'; x.lineWidth=4; x.strokeRect(8,8,W-16,H-16);
+  x.textAlign='center';
+  x.fillStyle='#9df1ff'; x.font='bold 30px monospace';
+  x.fillText(label, W/2, 54);
+  x.strokeStyle='rgba(79,227,255,.25)'; x.lineWidth=2;
+  x.beginPath(); x.moveTo(40,72); x.lineTo(W-40,72); x.stroke();
+  x.strokeStyle='#8fe6ff'; x.fillStyle='#8fe6ff'; x.lineWidth=6; x.lineCap='round';
+
+  if(kind==='emg'){
+    x.strokeRect(90,190,150,110);
+    x.beginPath(); x.arc(120,215,8,0,7); x.stroke();
+    x.beginPath(); x.arc(160,215,8,0,7); x.stroke();
+    x.beginPath(); x.moveTo(240,225); x.bezierCurveTo(300,190,300,300,370,250); x.stroke();
+    x.beginPath(); x.arc(392,246,34,0,7); x.stroke();
+    x.beginPath(); x.arc(392,246,16,0,7); x.stroke();
+  } else if(kind==='wire'){
+    x.beginPath(); x.moveTo(150,300); x.lineTo(330,140); x.stroke();
+    x.beginPath(); x.moveTo(330,140); x.lineTo(368,106); x.stroke();
+    x.lineWidth=3;
+    for(let i=0;i<5;i++){ x.beginPath(); x.arc(150+i*10,306,16,0,7); x.stroke(); }
+    x.beginPath(); x.moveTo(140,300); x.bezierCurveTo(90,270,90,220,140,200); x.stroke();
+  } else if(kind==='plot'){
+    x.strokeRect(80,110,352,200);
+    const bars=[[110,150,'#4fe3ff'],[165,120,'#4fe3ff'],[220,190,'#ff5a5a'],[290,140,'#4fe3ff'],[345,170,'#ffa01e']];
+    for(const b of bars){ x.fillStyle=b[2]; x.fillRect(b[0],300-b[1],38,b[1]); }
+    x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=2;
+    x.beginPath(); x.moveTo(272,110); x.lineTo(272,310); x.stroke();
+  } else if(kind==='press'){
+    x.fillStyle='rgba(255,70,70,.85)';
+    x.beginPath(); x.ellipse(200,220,60,110,0,0,7); x.fill();
+    x.fillStyle='rgba(255,180,40,.9)';
+    x.beginPath(); x.ellipse(310,235,52,100,0,0,7); x.fill();
+    x.fillStyle='rgba(80,220,255,.9)';
+    x.beginPath(); x.ellipse(200,320,30,26,0,0,7); x.fill();
+    x.beginPath(); x.ellipse(310,330,28,24,0,0,7); x.fill();
+    x.strokeStyle='rgba(160,235,255,.8)'; x.lineWidth=4; x.strokeRect(70,105,372,215);
+  } else {
+    x.strokeRect(70,180,372,110);
+    for(let i=0;i<7;i++){ x.strokeRect(86+i*50,192,40,86); }
+    x.beginPath(); x.moveTo(120,300); x.lineTo(120,140); x.stroke();
+    x.beginPath(); x.moveTo(392,300); x.lineTo(392,140); x.stroke();
+    x.fillStyle='#ff5a5a'; x.fillRect(180,120,152,40);
+    x.fillStyle='#06121a'; x.font='bold 26px monospace'; x.fillText('6:00', 256, 149);
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+function guide(x1,z1,x2,z2,kind,label){
+  const tex=deviceTex(kind||'emg', label||'DEVICE');
+  const mat=new THREE.MeshStandardMaterial({map:tex, emissiveMap:tex, emissive:0xffffff, emissiveIntensity:1.15, roughness:.6, side:THREE.DoubleSide});
+  const sh=new THREE.Shape();
+  sh.moveTo(-0.46,-0.30); sh.lineTo(0,0.04); sh.lineTo(0.46,-0.30);
+  sh.lineTo(0.46,-0.06); sh.lineTo(0,0.28); sh.lineTo(-0.46,-0.06);
+  sh.closePath();
+  const arrowGeo=new THREE.ShapeGeometry(sh);
+  const n=Math.max(5, Math.round(Math.hypot(x2-x1,z2-z1)/1.75));
+  const dx=(x2-x1)/n, dz=(z2-z1)/n;
+  const yaw=Math.atan2(-dx,-dz);
+  for(let i=0;i<n;i++){
+    const t=(i+0.5)/n;
+    const g=new THREE.Group();
+    g.position.set(x1+(x2-x1)*t, 0, z1+(z2-z1)*t);
+    g.rotation.y=yaw;
+    if(i%4===3){
+      const p=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.75), mat);
+      p.position.set(0,1.15,0); g.add(p);
+      const leg=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.15,0.08), M.steel);
+      leg.position.set(0,0.58,-0.06); g.add(leg);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.3,0.08,12), M.dark);
+      base.position.set(0,0.04,0); g.add(base);
+      const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.05),
+        new THREE.MeshBasicMaterial({color:0x4fe3ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+      glow.position.set(0,0.72,0.03); g.add(glow);
+      guides.push({m:p, mat, t, glow, isSign:true});
+    } else {
+      const am=new THREE.MeshStandardMaterial({color:0x03202a, emissive:0x4fe3ff, emissiveIntensity:1.4, roughness:1, side:THREE.DoubleSide});
+      const a=new THREE.Mesh(arrowGeo, am);
+      a.scale.setScalar(1.3);
+      a.rotation.x=-Math.PI/2;
+      a.position.set(0,0.045,0);
+      g.add(a);
+      guides.push({m:a, mat:am, t, isSign:false});
+    }
+    world.add(g);
+  }
+}
+
+function plinth(x,z,rotY,w,scale){
+  const sc=scale||1;
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY||0; g.scale.setScalar(sc); world.add(g);
+  addBox(w,0.85,w,0,0.42,0,M.dark,{parent:g});
+  addBox(w*1.08,0.1,w*1.08,0,0.9,0,M.steel,{parent:g});
+  addBox(w*0.5,0.05,0.1,0,0.03,w*0.55,M.hazard,{parent:g});
+  addCollider(x,z,w*sc,w*sc,rotY||0);
+  return g;
+}
+function exLabel(g,text,sub,y){
+  const st=signTex(text,sub);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.48),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.3,side:THREE.DoubleSide}));
+  p.position.set(0,y||1.22,0.62); g.add(p);
+  addFixture(g.position.x, 1.6, g.position.z, 0x6fe0ff, 0.9, 8);
+}
+
+/* 1 — surface EMG amplifier + electrode */
+function exhibitEMG(x,z,rotY){
+  const g=plinth(x,z,rotY,1.9,2.0);
+  addBox(1.3,0.55,0.75,0,1.24,0,M.wallDark,{parent:g});
+  addBox(1.36,0.08,0.8,0,1.55,0,M.steel,{parent:g});
+  for(let i=0;i<3;i++){
+    const k=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.06,10), M.steelLite);
+    k.rotation.x=Math.PI/2; k.position.set(-0.42+i*0.42,1.28,0.4); g.add(k);
+  }
+  addBox(0.34,0.16,0.06,0.42,1.3,0.4,M.cyan,{parent:g});
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.0,8), M.steelLite);
+  arm.rotation.z=0.9; arm.position.set(0.85,1.6,0); g.add(arm);
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.05,18), M.cyan);
+  pad.rotation.z=Math.PI/2; pad.position.set(1.28,1.9,0); g.add(pad);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.035,8,18), M.steelLite);
+  ring.rotation.y=Math.PI/2; ring.position.copy(pad.position); g.add(ring);
+  exLabel(g,'SURFACE EMG','ELECTRODE + AMPLIFIER',1.72);
+}
+
+/* 2 — fine wire electrode */
+function exhibitWire(x,z,rotY){
+  const g=plinth(x,z,rotY,1.7,2.1);
+  const needle=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.02,1.6,8), M.steelLite);
+  needle.rotation.z=0.75; needle.position.set(0,1.6,0); g.add(needle);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.3,8), M.steelLite);
+  tip.rotation.z=-0.82; tip.position.set(0.58,2.16,0); g.add(tip);
+  for(let i=0;i<4;i++){
+    const w=new THREE.Mesh(new THREE.TorusGeometry(0.16+i*0.07,0.016,6,20), M.redDim);
+    w.rotation.x=Math.PI/2; w.position.set(-0.55,1.0+i*0.14,0); g.add(w);
+  }
+  addBox(0.5,0.18,0.4,0,0.99,0,M.dark,{parent:g});
+  exLabel(g,'FINE WIRE','DEEP MUSCLE EMG',1.55);
+}
+
+/* 3 — phase-time plot screen */
+function exhibitPhase(x,z,rotY){
+  const g=plinth(x,z,rotY,2.1,1.9);
+  addBox(2.0,1.35,0.16,0,1.85,0,M.dark,{parent:g});
+  const st=plotTex();
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.85,1.2),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.4,roughness:.5}));
+  sc.position.set(0,1.85,0.1); g.add(sc);
+  addBox(0.1,0.5,0.1,-0.8,1.1,0,M.steel,{parent:g});
+  addBox(0.1,0.5,0.1,0.8,1.1,0,M.steel,{parent:g});
+  exLabel(g,'PHASE-TIME PLOT','EMG TIMING vs GAIT CYCLE',0.72);
+}
+function plotTex(){
+  const W=512,H=340,c=cv(W,H),x=c.getContext('2d');
+  x.fillStyle='#04121a'; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(79,227,255,.12)'; x.lineWidth=1;
+  for(let i=0;i<W;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}
+  for(let i=0;i<H;i+=28){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
+  x.fillStyle='rgba(120,220,255,.8)'; x.font='13px monospace';
+  x.fillText('STANCE', 60, 20); x.fillText('SWING', 330, 20);
+  x.strokeStyle='rgba(255,255,255,.25)';
+  x.beginPath(); x.moveTo(280,0); x.lineTo(280,H); x.stroke();
+  const bars=[[60,'#4fe3ff'],[140,'#4fe3ff'],[215,'#ff5a5a'],[350,'#4fe3ff'],[420,'#ffa01e']];
+  bars.forEach(function(b){
+    x.fillStyle=b[1]; x.globalAlpha=.85;
+    x.fillRect(b[0], 60+Math.random()*40, 34, 120+Math.random()*70);
+    x.globalAlpha=1;
+  });
+  x.fillStyle='rgba(255,255,255,.85)'; x.font='bold 14px monospace';
+  x.fillText('EMG DEVIATIONS — TIMING', 16, H-14);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+/* 4 — pressure mat + glass plate */
+function exhibitPressure(x,z,rotY){
+  const g=plinth(x,z,rotY,2.3,1.8);
+  const st=footTex();
+  const mat=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.5),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.1,roughness:.7}));
+  mat.rotation.x=-Math.PI/2; mat.position.set(0,0.97,0); g.add(mat);
+  addBox(2.2,0.06,1.7,0,0.93,0,M.dark,{parent:g});
+  exLabel(g,'PRESSURE MAT','HARRIS-BEATH / PEDAR',1.35);
+}
+function footTex(){
+  const W=512,H=384,c=cv(W,H),x=c.getContext('2d');
+  x.fillStyle='#071018'; x.fillRect(0,0,W,H);
+  function foot(cx,cy,s){
+    const g=x.createRadialGradient(cx,cy-40*s,4,cx,cy,120*s);
+    g.addColorStop(0,'#ff3b3b'); g.addColorStop(.35,'#ffb020');
+    g.addColorStop(.65,'#39d0ff'); g.addColorStop(1,'rgba(6,20,30,0)');
+    x.fillStyle=g;
+    x.beginPath(); x.ellipse(cx,cy,52*s,120*s,0,0,7); x.fill();
+    x.fillStyle='rgba(255,60,60,.9)';
+    x.beginPath(); x.ellipse(cx-26*s,cy+92*s,20*s,26*s,0,0,7); x.fill();
+    x.beginPath(); x.ellipse(cx+26*s,cy+92*s,18*s,24*s,0,0,7); x.fill();
+  }
+  foot(180,180,1); foot(340,200,0.92);
+  x.fillStyle='rgba(140,230,255,.7)'; x.font='bold 14px monospace';
+  x.fillText('PLANTAR PRESSURE — kPa', 14, 26);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+/* 5 — walkway / calorimetry station */
+function exhibitWalk(x,z,rotY){
+  const g=plinth(x,z,rotY,2.6,1.8);
+  addBox(2.4,0.18,1.1,0,1.02,0,M.dark,{parent:g});
+  for(let i=0;i<5;i++) addBox(0.4,0.06,1.0,-0.9+i*0.45,1.12,0,M.steel,{parent:g});
+  const st=signTex('6-MIN WALK','GAIT ENDURANCE',null);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.48),
+    new THREE.MeshStandardMaterial({map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:1.5,side:THREE.DoubleSide}));
+  p.position.set(0,1.75,-0.6); p.rotation.y=Math.PI; g.add(p);
+  addBox(0.1,0.75,0.1,-1.0,1.4,-0.5,M.steel,{parent:g});
+  addBox(0.1,0.75,0.1,1.0,1.4,-0.5,M.steel,{parent:g});
+  addBox(2.1,0.5,0.08,0,2.0,-0.5,M.dark,{parent:g});
+  exLabel(g,'WALKWAY + VO2','CALORIMETRY',0.7);
+}
+
+/* ---------------- quiz ---------------- */
+const QUIZ = {
+  emg: [
+    {q:'Which processing step reverses the sign of all negative voltages and yields the absolute value of the raw EMG?',
+     o:['Full-wave rectification','Low-pass filtering','Normalization to a manual muscle test','Integration of the raw signal'], c:0},
+    {q:'The linear envelope of an EMG signal is created by:',
+     o:['Low-pass filtering the full-wave rectified signal','High-pass filtering the raw signal','Integrating the raw signal over the gait cycle','Dividing by the maximum manual muscle test value'], c:0},
+    {q:'A muscle counts as activated when at least what percentage of its maximum manual-test activity is present for what percentage of the gait cycle?',
+     o:['5 % for 5 % of the cycle','10 % for 10 % of the cycle','2 % for 50 % of the cycle','20 % for 5 % of the cycle'], c:0}
+  ],
+  elec: [
+    {q:'If the EMG of deep muscles is required, which electrode is used?',
+     o:['Fine wire electrodes','Surface electrodes','A foot switch','A goniometer'], c:0},
+    {q:'Why are fine wire electrodes highly selective of a specific muscle?',
+     o:['The influence of nearby muscles is reduced','They filter out all signals above 50 Hz','They sit on the skin over the muscle belly','They record only during the swing phase'], c:0},
+    {q:'Which is a listed disadvantage of fine wire electrodes?',
+     o:['They are invasive, painful on insertion and carry an infection risk','They cannot reach deep muscles','They record the whole limb instead of one muscle','They need no cabling at all'], c:0}
+  ],
+  dev: [
+    {q:'EMG deviations in gait analysis are classically divided into which two groups?',
+     o:['Timing and intensity','Amplitude and frequency','Phasic and tonic','Rectified and integrated'], c:0},
+    {q:'What does EMG tell you about a muscle during the gait cycle?',
+     o:['Whether its activity is phasic with clear on and off periods, or nearly constant','The exact force the muscle produces','The joint angle it crosses','The pressure it applies under the foot'], c:0},
+    {q:'To relate the EMG record to events of the gait cycle, the data are synchronised with:',
+     o:['Kinematic data, foot-switch information or force-plate data','Calorimetry and CO2 production','The pedograph colour map','The Harris mat ridge height'], c:0}
+  ],
+  press: [
+    {q:'Measuring the pressure beneath the foot is most valuable when pressure may be excessive, as in:',
+     o:['Diabetic neuropathy and rheumatoid arthritis','Simple ankle sprain','Hamstring strain','Patellofemoral pain'], c:0},
+    {q:'On a direct pressure mapping mat such as the Harris-Beath mat:',
+     o:['The highest ridge appears under the lowest pressure','The highest ridge appears under the highest pressure','Colour darkness falls as pressure rises','Only barefoot walking can be recorded'], c:0},
+    {q:'Which system has lower resolution than floor-mounted plates but can evaluate orthotics under conditions of actual use?',
+     o:['In-shoe devices such as the Pedar','The pedograph','The glass plate examination','A force plate set into the floor'], c:0}
+  ],
+  final: [
+    {q:'Which clinical measure assesses gait endurance?',
+     o:['6-Minute Walk Test','4-Meter Walk Test','Timed Up and Go','Berg Balance Scale'], c:0},
+    {q:'Which test measures functional mobility and predicts fall risk?',
+     o:['Timed Up and Go','Modified Gait Efficacy Scale','5-Times Sit to Stand','6-Minute Walk Test'], c:0},
+    {q:'Calorimetry estimates the energy cost of walking by measuring:',
+     o:['Oxygen consumed and carbon dioxide produced','Ground reaction force','Plantar pressure distribution','Muscle activation timing'], c:0}
+  ]
+};
+const QUIZ_TITLE = {emg:'WING 01 — EMG LAB', elec:'WING 02 — ELECTRODES', dev:'WING 03 — DEVIATIONS', press:'WING 04 — PRESSURE', final:'WING 05 — FINAL EXIT'};
+
+/* ================= BUILD THE FACILITY ================= */
+
+/* ---------- WING 1 : EMG LAB ---------- */
+roomShell(0,0,24,24,{nGap:DW});
+doorFrame(-12,0);
+blastDoor('d1',0,-12,'emg');
+
+// raised observation deck, west side
+addBox(9,0.95,11,-7.8,0.47,-3,M.dark,{collide:true});
+addBox(9,0.14,0.6,-7.8,0.98,-8.4,M.steel);
+for(let i=0;i<8;i++) addBox(0.1,1.05,0.1,-3.4,1.5,-8.4+i*1.55,M.steel);
+addBox(0.1,0.1,11,-3.4,2.0,-3,M.steel);
+console3(-10.6,-7.2,Math.PI/2,'wave');
+console3(-10.6,-2.4,Math.PI/2,'sys');
+console3(-10.6,2.4,Math.PI/2,'wave');
+// server wall, east
+for(let i=0;i<5;i++) rack(11.0,-8.5+i*3.2,-Math.PI/2,3.4);
+// pipework + cable runs
+pipeRun(-11.5,-11.4,11.4,5.1,0.24,M.rust);
+pipeRun(-11.0,-11.4,11.4,4.75,0.15,M.steel);
+cableBundle(11.5,-11,11,5.3);
+// overhead crane
+addBox(21,0.35,0.35,0,5.55,5.5,M.steel);
+addBox(21,0.35,0.35,0,5.55,-5.5,M.steel);
+for(let i=0;i<4;i++){
+  const cx=-9+i*6;
+  const ch=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.6,6), M.steel);
+  ch.position.set(cx,4.2,5.5); world.add(ch);
+  addBox(0.35,0.5,0.35,cx,2.8,5.5,M.dark);
+}
+// hazard floor marking + red wall strips
+addBox(9,0.04,0.5,0,0.03,4.5,M.hazard);
+addBox(9,0.04,0.5,0,0.03,-6.5,M.hazard);
+addBox(8.4,0.14,0.12,-8.6,5.6,-11.5,M.red);
+addBox(8.4,0.14,0.12, 8.6,5.6,-11.5,M.red);
+addBox(0.14,0.14,9,-11.5,5.6,4,M.redDim);
+addBox(0.14,0.14,9, 11.5,5.6,4,M.redDim);
+// central machinery island
+addBox(3.4,2.9,3.0,3.2,1.45,-2.2,M.wallDark,{collide:true});
+addBox(3.6,0.24,3.2,3.2,2.98,-2.2,M.steel);
+addBox(3.2,0.16,0.24,3.2,3.2,-2.2,M.hazard);
+for(let i=0;i<4;i++) addBox(0.12,0.44,0.12,2.0+i*0.8,2.2,-3.6,i%2?M.cyan:M.redDim);
+addBox(2.6,1.9,2.2,-2.4,0.95,-3.4,M.dark,{collide:true});
+addBox(2.8,0.2,2.4,-2.4,1.98,-3.4,M.steel);
+pipeRun(3.2,-4.4,0.2,3.1,0.2,M.rust);
+addBox(0.5,3.4,0.5,5.6,1.7,-5.2,M.steel,{collide:true});
+addBox(0.7,0.3,0.7,5.6,3.5,-5.2,M.red);
+addFixture(3.2,2.4,-2.2,0xff3a2a,1.1,10);
+addFixture(5.6,3.2,-5.2,0xff2020,1.0,10);
+crate(-2.6,7.2,1.5,0.4);
+crate(-1.0,8.6,1.2,-0.2);
+crate(9.0,7.4,1.6,0.9);
+terminal(-4.6,-9.4,Math.PI,'emg','d1','EMG BLAST DOOR');
+terminalBeacon(-4.6,-9.4);
+guide(0,6.5,-4.6,-8.7,'emg','SURFACE EMG');
+exhibitEMG(6.6,-2.0,0);
+
+/* ---------- corridor 1 ---------- */
+corridor(-3,-12,3,-22);
+doorFrame(-22,0);
+
+/* ---------- WING 2 : ELECTRODES ---------- */
+roomShell(0,-36,28,28,{sGap:DW,nGap:DW});
+sideBanks(0,-36,28,28,4.4);
+doorFrame(-50,0);
+blastDoor('d2',0,-50,'elec');
+// containment chambers
+const chambers=[];
+for(let i=0;i<3;i++){
+  const cx=-7+i*7, cz=-36;
+  addBox(2.2,0.4,2.2,cx,0.2,cz,M.steel,{collide:true});
+  const glass=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,3.6,20,1,true), M.glass);
+  glass.position.set(cx,2.2,cz); world.add(glass);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,3.0,8), M.cyan);
+  core.position.set(cx,2.2,cz); world.add(core);
+  addBox(2.4,0.35,2.4,cx,4.1,cz,M.steel);
+  addBox(1.2,0.16,1.2,cx,4.35,cz,M.cyan);
+  for(let k=0;k<6;k++){
+    const a=k/6*Math.PI*2;
+    addBox(0.1,3.6,0.1,cx+Math.cos(a)*1.06,2.2,cz+Math.sin(a)*1.06,M.steelLite);
+  }
+  chambers.push({cx,cz,core,phase:Math.random()*6});
+  addFixture(cx,2.4,cz,0x4fe3ff,1.5,12);
+}
+// cable cathedral, north half
+for(let i=0;i<5;i++) cableBundle(-12+i*6,-49,-24,5.2);
+for(let i=0;i<4;i++) pipeRun(-12.6+i*8.4,-49,-24,0.9+ (i%2)*0.5,0.18, i%2?M.rust:M.steel);
+// transformer blocks
+addBox(4,2.6,3,10.5,1.3,-42,M.dark,{collide:true});
+addBox(3.4,0.5,2.4,10.5,2.85,-42,M.hazard);
+addBox(0.5,3.6,0.5,8.2,1.8,-42,M.steel,{collide:true});
+addBox(0.5,3.6,0.5,12.8,1.8,-42,M.steel,{collide:true});
+addBox(5.2,0.4,0.4,10.5,3.7,-42,M.steel);
+// warning lights
+lampPost(-11.6,-24.5,M.red); lampPost(11.6,-24.5,M.red);
+lampPost(-11.6,-47,M.amber); lampPost(11.6,-47,M.amber);
+addBox(22,0.14,0.12,0,5.7,-23.2,M.red);
+terminal(-5.0,-47.4,Math.PI,'elec','d2','ELECTRODE BLAST DOOR');
+terminalBeacon(-5.0,-47.4);
+guide(0,-25.5,-5.0,-46.7,'wire','FINE WIRE');
+exhibitWire(6.8,-36,0);
+
+/* ---------- corridor 2 ---------- */
+corridor(-3,-50,3,-58);
+doorFrame(-58,0);
+
+/* ---------- WING 3 : DEVIATIONS ---------- */
+roomShell(0,-72,26,28,{sGap:DW,nGap:DW});
+sideBanks(0,-72,26,28,4.2);
+doorFrame(-86,0);
+blastDoor('d3',0,-86,'dev');
+// giant gear wall
+gear(-10.2,4.0,-66,2.6,0.7,Math.PI/2);
+gear(-10.2,2.0,-71.5,1.8,0.6,Math.PI/2);
+gear(10.2,4.2,-78,2.9,0.75,-Math.PI/2);
+gear(10.2,2.2,-73,1.7,0.55,-Math.PI/2);
+gear(0,5.6,-70,2.0,0.6,0);
+// trusses
+for(let i=0;i<5;i++){
+  const z=-60-i*6;
+  addBox(0.3,WH,0.3,-9.5,WH/2,z,M.steel);
+  addBox(0.3,WH,0.3, 9.5,WH/2,z,M.steel);
+  addBox(19,0.25,0.25,0,5.9,z,M.steel);
+  addBox(19,0.14,0.14,0,3.1,z,M.dark);
+}
+// suspended platforms
+addBox(6,0.35,3.2,-5.4,3.6,-64,M.dark);
+addBox(6,0.35,3.2,5.4,3.2,-70,M.dark);
+for(let i=0;i<4;i++){
+  addBox(0.08,2.6,0.08,-7.6+i*1.4,5.1,-64,M.steel);
+  addBox(0.08,2.6,0.08, 3.4+i*1.4,4.7,-70,M.steel);
+}
+// debris + crates
+crate(-8.4,-80,1.8,0.3); crate(-6.4,-82.4,1.3,-0.6);
+crate(8.2,-63,1.6,1.1); crate(6.0,-60.5,1.1,0.2);
+crate(-10.2,-62,1.4,0.8);
+// broken grating on the floor
+for(let i=0;i<12;i++){
+  const p=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.06,2.2), M.steelLite);
+  p.position.set(-8+Math.random()*16, 0.05, -60-Math.random()*24);
+  p.rotation.set((Math.random()-.5)*0.4, Math.random()*3, (Math.random()-.5)*0.3);
+  world.add(p);
+}
+lampPost(-9.8,-61,M.red); lampPost(9.8,-61,M.red);
+lampPost(-9.8,-83,M.red); lampPost(9.8,-83,M.amber);
+addBox(20,0.14,0.12,0,5.8,-59.2,M.red);
+terminal(-5.0,-83.4,Math.PI,'dev','d3','DEVIATIONS BLAST DOOR');
+terminalBeacon(-5.0,-83.4);
+guide(0,-61.5,-5.0,-82.7,'plot','PHASE-TIME PLOT');
+exhibitPhase(6.6,-74,0);
+
+/* ---------- corridor 3 ---------- */
+corridor(-3,-86,3,-94);
+doorFrame(-94,0);
+
+/* ---------- WING 4 : PRESSURE ---------- */
+roomShell(0,-108,26,28,{sGap:DW,nGap:DW});
+sideBanks(0,-108,26,28,4.2);
+doorFrame(-122,0);
+blastDoor('d4',0,-122,'press');
+// pressure plate grid
+const tiles=[];
+const tileCols=[-4.8,-2.4,0,2.4,4.8];
+const pathCols=[2,2,1,1,3,3];
+for(let r=0;r<6;r++){
+  for(let c=0;c<5;c++){
+    const tx=tileCols[c], tz=-101-r*2.1;
+    const mat=new THREE.MeshStandardMaterial({color:0x1b242c, roughness:.45, metalness:.8, emissive:0x000000});
+    const m=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.14,1.9), mat);
+    m.position.set(tx,0.07,tz); world.add(m);
+    addBox(2.34,0.06,2.02,tx,0.02,tz,M.dark);
+    tiles.push({m,mat,c,r,ok:pathCols[r]===c,lit:false,tz});
+  }
+}
+// scanning arch
+addBox(0.6,5.4,0.6,-6.6,2.7,-99.4,M.steel,{collide:true});
+addBox(0.6,5.4,0.6, 6.6,2.7,-99.4,M.steel,{collide:true});
+addBox(14,0.6,0.6,0,5.4,-99.4,M.steel);
+addBox(13.4,0.12,0.16,0,5.05,-99.4,M.cyan);
+addFixture(0,4.6,-99.4,0x4fe3ff,1.6,14);
+// measurement stations
+console3(-9.4,-104,Math.PI/2,'sys');
+console3(-9.4,-108.4,Math.PI/2,'wave');
+console3(9.4,-104,-Math.PI/2,'sys');
+// load path hint panel
+(function(){
+  const c=cv(512,256), x=c.getContext('2d');
+  x.fillStyle='#07161c'; x.fillRect(0,0,512,256);
+  x.strokeStyle='rgba(79,227,255,.3)'; x.strokeRect(10,10,492,236);
+  x.fillStyle='#7fe9ff'; x.font='bold 26px monospace';
+  x.fillText('GAIT LOAD PATH', 30, 62);
+  x.fillStyle='#ffd166'; x.font='bold 54px monospace';
+  x.fillText('3 · 3 · 2 · 2 · 4 · 4', 30, 140);
+  x.fillStyle='rgba(160,200,220,.8)'; x.font='16px monospace';
+  x.fillText('columns 1-5, entry to exit', 30, 182);
+  x.fillText('off-path plates trip the alarm', 30, 210);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(4.4,2.2),
+    new THREE.MeshStandardMaterial({map:t, emissiveMap:t, emissive:0xffffff, emissiveIntensity:1.1, roughness:.6}));
+  p.position.set(0,3.5,-98.4); world.add(p);
+})();
+lampPost(-9.6,-96.5,M.cyan); lampPost(9.6,-96.5,M.cyan);
+addBox(22,0.14,0.12,0,5.7,-95.2,M.cyan);
+terminal(-5.0,-119.4,Math.PI,'press','d4','PRESSURE BLAST DOOR');
+terminalBeacon(-5.0,-119.4);
+guide(0,-97.5,-5.0,-118.7,'press','PRESSURE MAT');
+exhibitPressure(8.6,-112,0);
+
+/* ---------- corridor 4 ---------- */
+corridor(-3,-122,3,-130);
+doorFrame(-130,0);
+
+/* ---------- WING 5 : FINAL EXIT ---------- */
+roomShell(0,-148,32,36,{sGap:DW,nGap:DW});
+sideBanks(0,-148,32,36,4.4);
+doorFrame(-166,0);
+blastDoor('d5',0,-166,'final');
+// laser grid
+const lasers=[];
+function laserPost(x,z,rotY){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY||0; world.add(g);
+  addBox(0.7,3.4,0.7,0,1.7,0,M.steel,{parent:g,collide:true});
+  addBox(0.9,0.3,0.9,0,3.55,0,M.dark,{parent:g});
+  addBox(0.34,0.34,0.34,0,3.2,0,M.cyan,{parent:g});
+  addBox(0.5,0.12,0.5,0,0.06,0,M.red,{parent:g});
+  return g;
+}
+const laserRows=[-140,-146];
+for(const lz of laserRows){
+  for(const ly of [0.65,1.45,2.25,3.05]){
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,26.4,6), M.beam);
+    beam.rotation.z=Math.PI/2;
+    beam.position.set(0,ly,lz);
+    world.add(beam);
+    const halo=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,26.4,6),
+      new THREE.MeshBasicMaterial({color:0x4fe3ff,transparent:true,opacity:.15,blending:THREE.AdditiveBlending,depthWrite:false}));
+    halo.rotation.z=Math.PI/2; halo.position.copy(beam.position); world.add(halo);
+    lasers.push({beam,halo,z:lz,y:ly});
+  }
+  laserPost(-13.2,lz,0); laserPost(13.2,lz,0);
+  addBox(27,0.14,0.3,0,3.55,lz,M.cyan);
+  addFixture(0,2.0,lz,0x4fe3ff,1.5,15);
+  addFixture(-11,2.0,lz,0x4fe3ff,1.1,12);
+  addFixture(11,2.0,lz,0x4fe3ff,1.1,12);
+}
+// central energy device
+addBox(2.6,0.5,2.6,0,0.25,-153,M.dark,{collide:true});
+for(let i=0;i<4;i++){
+  const a=i/4*Math.PI*2;
+  addBox(0.16,2.6,0.16,Math.cos(a)*1.15,1.6,-153+Math.sin(a)*1.15,M.steelLite);
+}
+const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(0.62,2),
+  new THREE.MeshStandardMaterial({color:0x0a3a4a, emissive:0x4fe3ff, emissiveIntensity:2.6, roughness:.2, metalness:.4}));
+orb.position.set(0,2.5,-153); world.add(orb);
+addFixture(0,2.6,-153,0x4fe3ff,2.2,14);
+// exit gantry
+addBox(6,0.6,4,0,0.3,-160,M.dark,{collide:true});
+addBox(6.4,0.1,0.4,0,0.65,-158,M.hazard);
+// side machinery
+for(let i=0;i<4;i++){
+  addBox(3.2,3.6,2.4,-13.4,1.8,-136-i*7,M.wallDark,{collide:true});
+  addBox(3.2,3.6,2.4, 13.4,1.8,-136-i*7,M.wallDark,{collide:true});
+  addBox(3.4,0.3,2.6,-13.4,3.65,-136-i*7,M.hazard);
+  addBox(3.4,0.3,2.6, 13.4,3.65,-136-i*7,M.hazard);
+}
+lampPost(-15.2,-133,M.red); lampPost(15.2,-133,M.red);
+lampPost(-15.2,-163,M.red); lampPost(15.2,-163,M.red);
+addBox(28,0.16,0.14,0,5.8,-131.5,M.red);
+terminal(0,-134,Math.PI,'final','d5','FINAL BLAST DOOR');
+terminalBeacon(0,-134);
+guide(0,-131.2,0,-133.1,'walk','6-MIN WALK');
+exhibitWalk(9.5,-138,0);
+
+/* ================= CREATURE ================= */
+const creature = (function(){
+  const g = new THREE.Group();
+  g.position.set(0,0,-70);
+  world.add(g);
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.15,18,14), M.organic);
+  body.scale.set(1,0.8,1.55); body.position.set(0,1.55,0.55); g.add(body);
+
+  const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.9,16,12), M.organic2);
+  thorax.scale.set(1,0.85,1.05); thorax.position.set(0,1.62,-0.85); g.add(thorax);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.52,14,12), M.organic);
+  head.scale.set(1,0.92,1.25); head.position.set(0,1.72,-1.95); g.add(head);
+
+  const jawL = new THREE.Mesh(new THREE.ConeGeometry(0.11,0.85,6), M.organic2);
+  jawL.position.set(-0.26,1.5,-2.5); jawL.rotation.set(1.35,0,0.35); g.add(jawL);
+  const jawR = jawL.clone(); jawR.position.x = 0.26; jawR.rotation.z = -0.35; g.add(jawR);
+
+  for(let i=0;i<5;i++){
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14,0.6,5), M.organic2);
+    sp.position.set(0,2.1-i*0.02,0.9-i*0.42);
+    sp.rotation.x = -0.5; g.add(sp);
+  }
+  for(let i=0;i<2;i++){
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),
+      new THREE.MeshStandardMaterial({color:0x220000, emissive:0xff2020, emissiveIntensity:3, roughness:1}));
+    eye.position.set(-0.18+i*0.36, 1.9, -2.28); g.add(eye);
+  }
+
+  const legs = [];
+  for(let i=0;i<8;i++){
+    const side = i<4 ? 1 : -1;
+    const k = i % 4;
+    const pivot = new THREE.Group();
+    pivot.position.set(side*0.5, 1.55, -0.75 + k*0.72);
+    g.add(pivot);
+
+    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.075,1.5,7), M.organic);
+    femur.position.set(side*0.62, -0.12, 0);
+    femur.rotation.z = side * 1.05;
+    pivot.add(femur);
+
+    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.03,1.75,7), M.organic2);
+    tibia.position.set(side*1.34, -0.92, 0);
+    tibia.rotation.z = side * 0.22;
+    pivot.add(tibia);
+
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.05,0.4,5), M.organic2);
+    spike.position.set(side*1.95, -1.7, 0);
+    spike.rotation.z = side * 0.3;
+    pivot.add(spike);
+
+    legs.push({pivot, side, k, phase: k*1.1 + (side>0?0:Math.PI)});
+  }
+
+  const backLight = new THREE.PointLight(0xff1020, 2.4, 16, 2);
+  backLight.position.set(0,1.6,2.2);
+  g.add(backLight);
+
+  return {g, legs, body, head, backLight, phase:0, active:false, dead:false, deadT:0, dist:99};
+})();
+
+const creatureState = {start:new THREE.Vector3(0,0,-70), speed:1.75, blocked:false};
+
+function updateCreature(dt){
+  const c = creature;
+  if(c.dead){
+    c.deadT += dt;
+    c.g.position.y = -c.deadT*0.9;
+    c.g.rotation.z = Math.min(1.2, c.deadT*0.7);
+    c.backLight.intensity = Math.max(0, 2.4 - c.deadT*3);
+    if(c.deadT > 3.5) c.g.visible = false;
+    return;
+  }
+  const p = player.pos;
+  const dx = p.x - c.g.position.x, dz = p.z - c.g.position.z;
+  const d = Math.hypot(dx,dz);
+  c.dist = d;
+
+  const inWing = p.z < -57 && p.z > -87;
+  if(inWing && d < 26) c.active = true;
+
+  if(c.active){
+    if(d > 2.6){
+      const nx = dx/d, nz = dz/d;
+      c.g.position.x += nx * creatureState.speed * dt;
+      c.g.position.z += nz * creatureState.speed * dt;
+      // keep inside the wing
+      c.g.position.x = Math.max(-11.5, Math.min(11.5, c.g.position.x));
+      c.g.position.z = Math.max(-85.0, Math.min(-59.0, c.g.position.z));
+      c.phase += dt * 9;
+      c.g.rotation.y = Math.atan2(nx, nz) + Math.PI;
+    } else {
+      c.phase += dt * 16;
+      if(!c.lunge){
+        c.lunge = true;
+        hitPlayer();
+        setTimeout(()=>{ c.lunge = false; }, 1600);
       }
-    ];
+    }
+  } else {
+    c.phase += dt * 2.2;
+    c.g.rotation.y = Math.sin(c.phase*0.25)*0.4;
+  }
 
-    let stageIdx = 0, solved = [false, false, false], teams = [];
-    let timeLeft = 720, timerId = null, modalOpen = false, doorUnlocked = false, doorOpenProg = 0;
-    let inCorridor = false, corridorFlashActive = false, errorFlash = 0, droneAlertCooldown = 0;
-    let droneOverridden = false, extractionProg = 0;
+  for(const L of c.legs){
+    L.pivot.rotation.x = Math.sin(c.phase + L.phase) * 0.42;
+    L.pivot.rotation.z = Math.cos(c.phase*0.5 + L.phase) * 0.06;
+  }
+  c.g.position.y = Math.sin(c.phase*2)*0.045;
+  c.head.rotation.x = Math.sin(c.phase*0.7)*0.08;
+  c.backLight.intensity = 2.0 + Math.sin(c.phase*1.6)*0.7;
+}
 
-    let cullingPoints = 0, signalEnergy = 35, teamDomainTimer = 0, glitchDomainTimer = 0;
-    let shockwaveProg = 0, mistakeStreak = 0, totalMistakes = 0, camShake = 0;
+function hitPlayer(){
+  flashScreen(0.85);
+  beep(90,0.5,'sawtooth',0.22);
+  shake(0.9);
+  player.pos.z += 6.5;
+  player.pos.x *= 0.4;
+  player.pos.x = Math.max(-9, Math.min(9, player.pos.x));
+  toast('IT DROVE YOU BACK');
+}
 
-    const mount = document.getElementById("sceneMount");
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
-    mount.appendChild(renderer.domElement);
+/* ================= LIGHTS ================= */
+scene.add(new THREE.AmbientLight(0x2a4154, 3.6));
+const hemi = new THREE.HemisphereLight(0x33506b, 0x060a10, 2.3);
+scene.add(hemi);
+const lamp = new THREE.PointLight(0xa8dcff, 14, 17, 2);
+camera.add(lamp);
+scene.add(camera);
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1322);
-    scene.fog = new THREE.FogExp2(0x0c1322, 0.011);
+const lightPool = [];
+for(let i=0;i<9;i++){
+  const l = new THREE.PointLight(0xffffff, 0, 20, 2);
+  scene.add(l);
+  lightPool.push(l);
+}
+let lightTick = 0;
+const _sorted = [];
+function updateLights(){
+  if(lightTick++ % 8) return;
+  _sorted.length = 0;
+  const p = player.pos;
+  for(const f of fixtures){
+    const dx=f.p.x-p.x, dy=f.p.y-p.y, dz=f.p.z-p.z;
+    const d2 = dx*dx+dy*dy+dz*dz;
+    if(d2 < 900) _sorted.push({f, d2});
+  }
+  _sorted.sort((a,b)=>a.d2-b.d2);
+  for(let i=0;i<lightPool.length;i++){
+    const l = lightPool[i];
+    if(i < _sorted.length){
+      l.position.copy(_sorted[i].f.p);
+      l.color.copy(_sorted[i].f.c);
+      l.distance = _sorted[i].f.d;
+      l.intensity = _sorted[i].f.i * 210;
+    } else {
+      l.intensity = 0;
+    }
+  }
+}
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+/* ================= AUDIO ================= */
+let actx = null;
+function ensureAudio(){
+  if(!actx){
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ actx = null; }
+  }
+  return actx;
+}
+function beep(freq, dur, type, vol){
+  const a = ensureAudio(); if(!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.value = freq;
+  g.gain.value = vol || 0.08;
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(); o.stop(a.currentTime + dur);
+}
+let drone = null;
+function startDrone(){
+  const a = ensureAudio(); if(!a || drone) return;
+  const g = a.createGain(); g.gain.value = 0.045; g.connect(a.destination);
+  const o1 = a.createOscillator(); o1.type='sine'; o1.frequency.value = 46;
+  const o2 = a.createOscillator(); o2.type='sine'; o2.frequency.value = 69.3;
+  const f = a.createBiquadFilter(); f.type='lowpass'; f.frequency.value = 220;
+  o1.connect(f); o2.connect(f); f.connect(g);
+  o1.start(); o2.start();
+  drone = {o1,o2,g};
+}
 
-    function createSanctuaryTexture() {
-      const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#33475c"; ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = "rgba(226,232,240,0.16)"; ctx.lineWidth = 2;
-      for (let i = 0; i <= 256; i += 64) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+/* ================= PLAYER ================= */
+const player = {pos:new THREE.Vector3(0,0,8), prevZ:8, yaw:0, pitch:0, r:0.42, h:1.68, bobT:0, bob:0, vx:0, vz:0};
+const keys = {};
+let started = false, quizOpen = false, lasersOff = false, winShown = false;
+let activeInteract = null, currentQ = null, currentIt = null, quizLock = false;
+let shakeAmt = 0;
+
+const el = id => document.getElementById(id);
+
+function toast(msg){
+  const p = el('prompt');
+  p.textContent = msg;
+  p.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{ if(!activeInteract) p.classList.remove('on'); }, 1800);
+}
+function flashScreen(a){
+  const f = el('flash');
+  f.style.transition = 'opacity .05s';
+  f.style.opacity = a;
+  setTimeout(()=>{ f.style.transition = 'opacity .45s'; f.style.opacity = 0; }, 70);
+}
+function shake(a){ shakeAmt = Math.max(shakeAmt, a); }
+
+/* ---- collision ---- */
+function resolve(p){
+  for(const c of colliders){
+    if(!c.active) continue;
+    if(p.x > c.x1 - player.r && p.x < c.x2 + player.r && p.z > c.z1 - player.r && p.z < c.z2 + player.r){
+      const dl = p.x - (c.x1 - player.r), dr = (c.x2 + player.r) - p.x;
+      const dn = p.z - (c.z1 - player.r), df = (c.z2 + player.r) - p.z;
+      const m = Math.min(dl, dr, dn, df);
+      if(m === dl) p.x = c.x1 - player.r;
+      else if(m === dr) p.x = c.x2 + player.r;
+      else if(m === dn) p.z = c.z1 - player.r;
+      else p.z = c.z2 + player.r;
+    }
+  }
+}
+
+/* ---- input ---- */
+addEventListener('keydown', e=>{
+  keys[e.code] = true;
+  if(e.code === 'KeyE' || e.code === 'Enter'){ tryInteract(); }
+  if(e.code === 'Escape' && quizOpen) closeQuiz();
+});
+addEventListener('keyup', e=>{ keys[e.code] = false; });
+
+let locked = false;
+document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement === canvas; });
+canvas.addEventListener('click', ()=>{
+  if(started && !quizOpen && !locked && canvas.requestPointerLock){
+    const pr = canvas.requestPointerLock();
+    if(pr && pr.catch) pr.catch(()=>{});
+  }
+});
+document.addEventListener('mousemove', e=>{
+  if(!locked || quizOpen) return;
+  player.yaw -= e.movementX * 0.0028;
+  player.pitch -= e.movementY * 0.0028;
+  player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
+});
+
+/* ---- touch ---- */
+const joy = {x:0, y:0, id:null, ox:0, oy:0};
+let lookId = null, lookX = 0, lookY = 0;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+if(isTouch){
+  el('touch').style.display = 'block';
+  document.addEventListener('touchstart', e=>{
+    for(const t of e.changedTouches){
+      if(t.target === el('useBtn')) continue;
+      if(t.clientX < innerWidth*0.45 && joy.id === null){
+        joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY;
+      } else if(lookId === null){
+        lookId = t.identifier; lookX = t.clientX; lookY = t.clientY;
       }
-      ctx.strokeStyle = "rgba(245,158,11,0.28)"; ctx.lineWidth = 2;
-      ctx.strokeRect(8, 8, 240, 240);
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 8);
-      return tex;
     }
+  }, {passive:true});
 
-    const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.65);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
-    dirLight.position.set(16, 26, 16); dirLight.castShadow = true; dirLight.shadow.mapSize.set(1024, 1024);
-    scene.add(dirLight);
-    const accentLight = new THREE.PointLight(0x38bdf8, 8.5, 52);
-    accentLight.position.set(0, 6.2, -4); scene.add(accentLight);
-
-    const ROOM_W = 34, ROOM_D = 30;
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b4d5e, map: createSanctuaryTexture(), roughness: 0.36, metalness: 0.25 });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.6, ROOM_D), floorMat);
-    floor.position.set(0, -0.3, -2); floor.receiveShadow = true; scene.add(floor);
-
-    const boundaryRing = new THREE.Mesh(
-      new THREE.RingGeometry(11.8, 12.15, 64),
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
-    );
-    boundaryRing.rotation.x = -Math.PI / 2; boundaryRing.position.set(0, 0.04, -3.5);
-    scene.add(boundaryRing);
-
-    const shockMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
-    const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.35, 48), shockMat);
-    shockRing.rotation.x = -Math.PI / 2; shockRing.position.set(0, 0.14, 0);
-    scene.add(shockRing);
-
-    const extractRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.6, 2.2, 32),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-    );
-    extractRing.rotation.x = -Math.PI / 2; extractRing.position.set(0, 0.06, -42.5);
-    scene.add(extractRing);
-
-    const P_COUNT = 120;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(P_COUNT * 3);
-    for (let i = 0; i < P_COUNT; i++) {
-      pPos[i*3]   = (Math.random() - 0.5) * 32;
-      pPos[i*3+1] = Math.random() * 7.5;
-      pPos[i*3+2] = (Math.random() - 0.5) * 44 - 8;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.2, transparent: true, opacity: 0.55 });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
-
-    const heatCanvas = document.createElement("canvas"); heatCanvas.width = 128; heatCanvas.height = 128;
-    const heatCtx = heatCanvas.getContext("2d");
-    const heatTex = new THREE.CanvasTexture(heatCanvas);
-    const pressurePad = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.2), new THREE.MeshBasicMaterial({ map: heatTex, transparent: true, opacity: 0.85, depthWrite: false }));
-    pressurePad.rotation.x = -Math.PI / 2; pressurePad.position.set(0, 0.045, 8.2);
-    scene.add(pressurePad);
-
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x263442, roughness: 0.65 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.35 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.28 });
-    const makeWall = (w, h, d, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-      m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
-    };
-    makeWall(ROOM_W, 7.2, 0.9, 0, 3.6, -17);
-    makeWall(ROOM_W, 7.2, 0.9, 0, 3.6, 13);
-    makeWall(0.9, 7.2, ROOM_D, -17, 3.6, -2);
-    makeWall(0.9, 7.2, ROOM_D, 17, 3.6, -2);
-
-    [[-15.6,-15.2],[15.6,-15.2],[-15.6,11.2],[15.6,11.2],[-15.6,-2],[15.6,-2],[-7.8,-15.5],[7.8,-15.5]].forEach(([px,pz]) => {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 7.2, 16), trimMat);
-      p.position.set(px, 3.6, pz); p.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), goldMat);
-      cap.position.set(px, 6.9, pz); scene.add(p, cap);
-    });
-    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(16, 0.42, 0.75), goldMat);
-    archBeam.position.set(0, 6.2, -16.1); scene.add(archBeam);
-    const ledMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    [-11.5,-5.5,5.5,11.5].forEach(lx => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.14), ledMat);
-      bar.position.set(lx, 5.2, -16.45); scene.add(bar);
-    });
-
-    function addRack(x, z, rotY) {
-      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.2, 1.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.32 }));
-      body.position.y = 1.6; body.castShadow = true; g.add(body);
-      for (let i = 0; i < 5; i++) {
-        const blink = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x10b981 : 0x38bdf8 }));
-        blink.position.set(0, 0.7 + i * 0.48, 0.52); g.add(blink);
+  document.addEventListener('touchmove', e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier === joy.id){
+        let dx = t.clientX - joy.ox, dy = t.clientY - joy.oy;
+        const max = 52, len = Math.hypot(dx,dy);
+        if(len > max){ dx = dx/len*max; dy = dy/len*max; }
+        joy.x = dx/max; joy.y = dy/max;
+        el('knob').style.transform = 'translate('+dx+'px,'+dy+'px)';
+      } else if(t.identifier === lookId){
+        player.yaw -= (t.clientX - lookX) * 0.0052;
+        player.pitch -= (t.clientY - lookY) * 0.0052;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
+        lookX = t.clientX; lookY = t.clientY;
       }
-      scene.add(g);
     }
-    addRack(-16.0, -10.2, Math.PI/2); addRack(-16.0, 4.5, Math.PI/2);
-    addRack(16.0, -10.2, -Math.PI/2); addRack(16.0, 4.5, -Math.PI/2);
+  }, {passive:true});
 
-    function addPlanter(x, z) {
-      const g = new THREE.Group(); g.position.set(x, 0, z);
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.85, 12), goldMat);
-      pot.position.y = 0.425; pot.castShadow = true;
-      const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 }));
-      foliage.position.y = 1.25; foliage.castShadow = true;
-      g.add(pot, foliage); scene.add(g);
+  const endTouch = e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier === joy.id){ joy.id = null; joy.x = 0; joy.y = 0; el('knob').style.transform = ''; }
+      if(t.identifier === lookId){ lookId = null; }
     }
-    addPlanter(-15.1, 11.4); addPlanter(15.1, 11.4); addPlanter(-5.2, -15.2); addPlanter(5.2, -15.2);
+  };
+  document.addEventListener('touchend', endTouch, {passive:true});
+  document.addEventListener('touchcancel', endTouch, {passive:true});
 
-    const corrMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-    const corrFloor = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.6, 30), corrMat);
-    corrFloor.position.set(0, -0.3, -32); corrFloor.receiveShadow = true; scene.add(corrFloor);
-    const corrWallL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 30), corrMat);
-    corrWallL.position.set(-3.2, 2.6, -32); scene.add(corrWallL);
-    const corrWallR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 30), corrMat);
-    corrWallR.position.set(3.2, 2.6, -32); scene.add(corrWallR);
-    const corrCeiling = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.6, 30), corrMat);
-    corrCeiling.position.set(0, 5.3, -32); scene.add(corrCeiling);
-    [-23,-32,-41].forEach(cz => {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.35, 0.5), goldMat);
-      rib.position.set(0, 4.9, cz); scene.add(rib);
-    });
+  el('useBtn').addEventListener('touchstart', e=>{ e.stopPropagation(); tryInteract(); }, {passive:true});
+  el('useBtn').addEventListener('click', e=>{ e.stopPropagation(); tryInteract(); });
+}
 
-    const droneGroup = new THREE.Group(); droneGroup.position.set(0, 3.1, -31);
-    const droneBody = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0xef4444, emissiveIntensity: 1.4, metalness: 0.8 }));
-    const droneBeam = new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
-    droneBeam.rotation.x = Math.PI; droneBeam.position.y = -1.8;
-    droneGroup.add(droneBody, droneBeam); scene.add(droneGroup);
+/* ---- interaction ---- */
+const ray = new THREE.Raycaster();
+ray.far = 4.6;
+function updateInteract(){
+  if(quizOpen || !started){ return; }
+  ray.setFromCamera(new THREE.Vector2(0,0), camera);
+  const meshes = [];
+  for(const it of interactables) if(!it.used) meshes.push(it.mesh);
+  const hits = ray.intersectObjects(meshes, false);
+  const found = hits.length ? interactables.find(i=>i.mesh === hits[0].object) : null;
+  if(found && !found.used){
+    activeInteract = found;
+    el('prompt').textContent = (isTouch ? 'TAP USE — ' : '[E]  ') + 'ACCESS ' + found.label;
+    el('prompt').classList.add('on');
+  } else {
+    activeInteract = null;
+    el('prompt').classList.remove('on');
+  }
+}
+function tryInteract(){
+  if(quizOpen || !started) return;
+  if(activeInteract) openQuiz(activeInteract);
+}
 
-    const STATION_POS = [
-      new THREE.Vector3(-11.5, 0, -5.5),
-      new THREE.Vector3(0.0, 0, -10.5),
-      new THREE.Vector3(11.5, 0, -5.5)
-    ];
-    const DOOR_POS = new THREE.Vector3(0, 0, -14.2);
-    const START_POS = new THREE.Vector3(0, 0, 8.8);
+/* ---- quiz UI ---- */
+function openQuiz(it){
+  const bank = QUIZ[it.quizKey];
+  if(!bank) return;
+  const q = bank[Math.floor(Math.random()*bank.length)];
+  currentQ = q; currentIt = it; quizOpen = true; quizLock = false;
+  el('quiz').classList.add('on');
+  el('qtag').textContent = (QUIZ_TITLE[it.quizKey] || 'SECURITY') + '  //  ' + it.label;
+  el('qtext').textContent = q.q;
+  el('qfeed').textContent = '';
+  el('qfeed').style.color = '#ff8b8b';
+  const box = el('qopts');
+  box.innerHTML = '';
+  const idx = q.o.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp; }
+  idx.forEach((oi, pos)=>{
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = String.fromCharCode(65+pos) + '.   ' + q.o[oi];
+    b.onclick = ()=>answer(b, oi === q.c, it);
+    box.appendChild(b);
+  });
+  if(document.pointerLockElement) document.exitPointerLock();
+  beep(520, 0.08, 'square', 0.05);
+}
+function closeQuiz(){
+  quizOpen = false;
+  el('quiz').classList.remove('on');
+  currentQ = null; currentIt = null;
+  if(!isTouch && canvas.requestPointerLock){
+    const pr = canvas.requestPointerLock();
+    if(pr && pr.catch) pr.catch(()=>{});
+  }
+}
+function answer(btn, correct, it){
+  if(quizLock) return;
+  if(correct){
+    quizLock = true;
+    btn.classList.add('good');
+    el('qfeed').style.color = '#8dffc0';
+    el('qfeed').textContent = 'ACCEPTED — SEAL RELEASING';
+    beep(880, 0.1, 'square', 0.06);
+    setTimeout(()=>beep(1320, 0.22, 'square', 0.06), 110);
+    it.used = true;
+    setTimeout(()=>{
+      closeQuiz();
+      openDoor(it.door);
+      if(it.quizKey === 'final') killLasers();
+      if(it.quizKey === 'dev') killCreature();
+      toast('DOOR UNSEALED');
+    }, 900);
+  } else {
+    btn.classList.add('bad');
+    el('qfeed').textContent = 'REJECTED — INCORRECT. THE LOCK HOLDS.';
+    beep(140, 0.28, 'square', 0.1);
+    flashScreen(0.4);
+    shake(0.55);
+  }
+}
 
-    const colors = [0x38bdf8, 0xf59e0b, 0xa855f7];
-    const tagEls = [], emgScreens = [];
+/* ---- effects ---- */
+function killLasers(){
+  lasersOff = true;
+  for(const L of lasers){ L.beam.visible = false; L.halo.visible = false; }
+  beep(300, 0.5, 'sine', 0.07);
+}
+function killCreature(){
+  if(creature.dead) return;
+  creature.dead = true;
+  creature.deadT = 0;
+  beep(70, 1.2, 'sawtooth', 0.16);
+  flashScreen(0.5);
+}
 
-    STATION_POS.forEach((pos, idx) => {
-      const g = new THREE.Group(); g.position.copy(pos);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.15, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x334155, emissive: colors[idx], emissiveIntensity: 0.32 }));
-      pad.position.y = 0.05;
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.25, 1.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.32 }));
-      base.position.y = 0.625; base.castShadow = true;
-      const seal = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 12, 32), goldMat);
-      seal.position.set(0, 3.05, 0);
-      const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 128;
-      const ctx = canvas.getContext("2d");
-      const tex = new THREE.CanvasTexture(canvas);
-      const scr = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.04, 0.16), new THREE.MeshBasicMaterial({ map: tex }));
-      scr.position.set(0, 1.75, 0.2); scr.rotation.x = -0.35;
-      emgScreens.push({ canvas, ctx, tex, phase: idx * 1.7 });
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: colors[idx], emissive: colors[idx], emissiveIntensity: 1.5 }));
-      orb.position.set(0, 3.05, 0);
-      g.add(pad, base, scr, orb, seal); scene.add(g);
+/* ---- updates ---- */
+function updatePlayer(dt){
+  if(quizOpen || !started) return;
+  let fx = 0, fz = 0;
+  if(keys['KeyW'] || keys['ArrowUp']) fz -= 1;
+  if(keys['KeyS'] || keys['ArrowDown']) fz += 1;
+  if(keys['KeyA'] || keys['ArrowLeft']) fx -= 1;
+  if(keys['KeyD'] || keys['ArrowRight']) fx += 1;
+  fx += joy.x; fz += joy.y;
+  const len = Math.hypot(fx, fz);
+  if(len > 1){ fx /= len; fz /= len; }
 
-      const tag = document.createElement("div"); tag.className = "node-tag"; tag.textContent = `TOTEM ${idx+1}`;
-      document.getElementById("labelsLayer").appendChild(tag); tagEls.push(tag);
-    });
+  const sprint = keys['ShiftLeft'] || keys['ShiftRight'];
+  const speed = sprint ? 7.2 : 5.3;
+  const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+  const tx = (s*fz + c*fx) * speed;
+  const tz = (c*fz - s*fx) * speed;
+  const k = 1 - Math.exp(-18*dt);
+  player.vx += (tx - player.vx) * k;
+  player.vz += (tz - player.vz) * k;
+  player.prevZ = player.pos.z;
+  player.pos.x += player.vx * dt;
+  player.pos.z += player.vz * dt;
 
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(4.5, 4.9, 0.9), goldMat);
-    doorFrame.position.set(0, 2.45, -16.8); scene.add(doorFrame);
-    const barrierCanvas = document.createElement("canvas"); barrierCanvas.width = 256; barrierCanvas.height = 256;
-    const barrierCtx = barrierCanvas.getContext("2d");
-    const barrierTex = new THREE.CanvasTexture(barrierCanvas);
-    const doorMat = new THREE.MeshBasicMaterial({ map: barrierTex, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
-    const doorPanel = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.3), doorMat);
-    doorPanel.position.set(0, 2.15, -16.3); scene.add(doorPanel);
-    const doorTag = document.createElement("div"); doorTag.className = "node-tag door"; doorTag.textContent = "⛩ SIGIL BARRIER";
-    document.getElementById("labelsLayer").appendChild(doorTag);
+  player.pos.x = Math.max(-17.5, Math.min(17.5, player.pos.x));
+  player.pos.z = Math.max(-172, Math.min(11.5, player.pos.z));
+  resolve(player.pos);
 
-    function makeRealisticChar(shirtHex, skinHex, pantsHex, ox, oz) {
-      const root = new THREE.Group(); root.position.set(ox, 0, oz);
-      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
-      const skinMat  = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.52 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.72 });
-      const shoeMat  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
-      const hairMat  = new THREE.MeshStandardMaterial({ color: 0x1f1612, roughness: 0.85 });
-      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.24, 14), pantsMat);
-      pelvis.position.y = 0.96; pelvis.castShadow = true;
-      const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.42, 10, 14), shirtMat);
-      chest.position.y = 1.32; chest.castShadow = true;
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.14, 12), skinMat);
-      neck.position.y = 1.66;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), skinMat);
-      head.scale.set(0.92, 1.08, 0.98); head.position.y = 1.88; head.castShadow = true;
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.222, 18, 14, 0, Math.PI*2, 0, Math.PI*0.58), hairMat);
-      hair.position.set(0, 1.91, -0.02);
-      function makeLeg(side) {
-        const g = new THREE.Group(); g.position.set(side * 0.14, 0.9, 0);
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.34, 8, 10), pantsMat);
-        thigh.position.y = -0.22; thigh.castShadow = true;
-        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 8, 10), pantsMat);
-        shin.position.y = -0.58; shin.castShadow = true;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.29), shoeMat);
-        shoe.position.set(0, -0.84, 0.06); g.add(thigh, shin, shoe); return g;
+  const moving = Math.hypot(fx, fz) > 0.05;
+  player.bobT += dt * (moving ? 11.5 : 3.2);
+  player.bob = Math.sin(player.bobT) * (moving ? 0.032 : 0.009);
+
+  camera.position.set(player.pos.x, player.h + player.bob, player.pos.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+}
+
+function updateDoors(dt){
+  for(const id in doors){
+    const d = doors[id];
+    if(d.moving){
+      d.y = Math.min(DH + 0.2, d.y + dt * 2.4);
+      d.g.position.y = d.y;
+      if(d.y >= DH + 0.18){ d.moving = false; d.open = true; }
+    }
+  }
+}
+
+function updateBeacons(t){
+  for(const b of beacons){
+    const v=0.5+Math.sin(t*2.4+b.ph)*0.5;
+    b.col.material.opacity=0.1+v*0.22;
+    b.col.scale.y=1+v*0.12;
+    b.sign.position.y=3.85+Math.sin(t*1.6+b.ph)*0.09;
+    b.sign.material.emissiveIntensity=1.2+v*0.9;
+    b.ring.scale.setScalar(1+v*0.06);
+  }
+  const ph=(t*0.5)%1;
+  for(const g of guides){
+    const d=Math.abs(((g.t-ph)+1)%1);
+    const v=Math.max(0,1-d*3.5);
+    if(g.isSign){
+      g.glow.material.opacity=0.2+v*0.75;
+      g.m.position.y=1.15+Math.sin(t*1.8+g.t*6)*0.03;
+    } else {
+      g.mat.emissiveIntensity=0.7+v*2.6;
+    }
+  }
+}
+
+function updateGears(dt){
+  for(const g of gears) g.g.rotation.z += g.s * dt;
+}
+
+function updateChambers(t){
+  for(const c of chambers){
+    const v = 0.55 + Math.sin(t*2.2 + c.phase)*0.45;
+    c.core.material.emissiveIntensity = 1.6 + v*2.2;
+    c.core.scale.y = 0.9 + v*0.12;
+  }
+}
+
+let tileCooldown = 0;
+function updateTiles(dt){
+  if(tileCooldown > 0) tileCooldown -= dt;
+  if(quizOpen || !started) return;
+  const p = player.pos;
+  if(p.z > -99 || p.z < -115) return;
+  for(const t of tiles){
+    if(t.lit) continue;
+    const dx = Math.abs(p.x - t.m.position.x), dz = Math.abs(p.z - t.m.position.z);
+    if(dx < 1.05 && dz < 0.9){
+      if(t.ok){
+        t.lit = true;
+        t.mat.emissive.setHex(0x0b6b4a);
+        t.mat.emissiveIntensity = 1.4;
+        beep(700, 0.06, 'sine', 0.04);
+      } else if(tileCooldown <= 0){
+        tileCooldown = 1.4;
+        t.mat.emissive.setHex(0x8a0b0b);
+        t.mat.emissiveIntensity = 1.8;
+        setTimeout(()=>{ t.mat.emissive.setHex(0x000000); t.mat.emissiveIntensity = 0; }, 650);
+        flashScreen(0.65); shake(0.75); beep(110, 0.35, 'square', 0.12);
+        p.z = -97.2; p.x = 0;
+        toast('PRESSURE PLATE VIOLATION');
       }
-      const legL = makeLeg(-1), legR = makeLeg(1);
-      function makeArm(side) {
-        const g = new THREE.Group(); g.position.set(side * 0.34, 1.5, 0);
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.28, 8, 10), shirtMat);
-        upper.position.y = -0.18; upper.castShadow = true;
-        const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.26, 8, 10), skinMat);
-        forearm.position.y = -0.46; g.add(upper, forearm); return g;
+      break;
+    }
+  }
+}
+
+function updateLasers(dt){
+  if(lasersOff || !started || quizOpen) return;
+  const p = player.pos;
+  for(const L of lasers){
+    if(Math.abs(p.x) > 13.4) continue;
+    if(p.prevZ !== undefined){
+      const crossed = (player.prevZ - L.z) * (p.z - L.z) < 0;
+      if(crossed){
+        flashScreen(0.6); shake(0.6); beep(200, 0.2, 'sawtooth', 0.1);
+        p.z = player.prevZ > L.z ? L.z + 0.9 : L.z - 0.9;
+        toast('LASER BARRIER — FIND THE TERMINAL');
+        break;
       }
-      const armL = makeArm(-1), armR = makeArm(1);
-      const spot = new THREE.SpotLight(0xfffbeb, 0, 26, Math.PI * 0.2, 0.55, 1.2);
-      spot.position.set(0, -0.56, 0.25);
-      const targetObj = new THREE.Object3D(); targetObj.position.set(0, -1.8, 12);
-      armR.add(spot, targetObj); spot.target = targetObj;
-      const coneMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.3, 11, 18, 1, true), coneMat);
-      cone.rotation.x = Math.PI / 2; cone.position.set(0, -0.56, 5.7); armR.add(cone);
-      const auraMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
-      const aura = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24), auraMat);
-      aura.rotation.x = -Math.PI / 2; aura.position.y = 0.06;
-      root.add(pelvis, chest, neck, head, hair, legL, legR, armL, armR, aura);
-      return { root, legL, legR, armL, armR, spot, coneMat, auraMat };
     }
+  }
+}
 
-    const squad = new THREE.Group(); squad.position.copy(START_POS);
-    const chars = [
-      makeRealisticChar(0x2563eb, 0xf1c27d, 0x1e293b, -1.3, 0.4),
-      makeRealisticChar(0xd97706, 0xe0ac69, 0x1f2937, 0.0, -0.35),
-      makeRealisticChar(0xe11d48, 0xc68642, 0x111827, 1.3, 0.4)
-    ];
-    chars.forEach(c => squad.add(c.root)); scene.add(squad);
+let screenCursor = 0, screenAcc = 0;
+function updateScreens(dt){
+  screenAcc += dt;
+  if(screenAcc < 0.14 || screens.length === 0) return;
+  screenAcc = 0;
+  const ph = performance.now()/1000;
+  const n = Math.min(3, screens.length);
+  for(let i=0;i<n;i++){
+    const s = screens[(screenCursor + i) % screens.length];
+    drawScreen(s, ph);
+  }
+  screenCursor = (screenCursor + n) % screens.length;
+}
 
-    function bindStick(padEl, knobEl, onMove) {
-      let activeId = null; const maxR = 46;
-      const setFromEvent = (e) => {
-        const r = padEl.getBoundingClientRect();
-        let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-        const len = Math.hypot(dx, dy);
-        if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
-        knobEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        let nx = dx / maxR, ny = dy / maxR;
-        const mag = Math.hypot(nx, ny);
-        if (mag < 0.1) { onMove(0, 0); return; }
-        const curved = Math.pow((mag - 0.1) / 0.9, 1.25);
-        onMove((nx / mag) * curved, (ny / mag) * curved);
-      };
-      padEl.addEventListener("pointerdown", e => { e.preventDefault(); activeId = e.pointerId; padEl.setPointerCapture(activeId); setFromEvent(e); });
-      padEl.addEventListener("pointermove", e => { if (e.pointerId === activeId) setFromEvent(e); });
-      const release = e => { if (e.pointerId === activeId) { activeId = null; knobEl.style.transform = "translate3d(0px,0px,0)"; onMove(0, 0); } };
-      padEl.addEventListener("pointerup", release); padEl.addEventListener("pointercancel", release);
-    }
+function updateWing(){
+  const z = player.pos.z;
+  let name = 'EMG LAB — WING 01', obj = 'Reach the security terminal.';
+  if(z < -12 && z > -22){ name = 'CONNECTOR A'; obj = 'Keep moving.'; }
+  else if(z <= -22 && z > -50){ name = 'ELECTRODES — WING 02'; obj = 'Find the electrode door terminal.'; }
+  else if(z <= -50 && z > -58){ name = 'CONNECTOR B'; obj = 'Keep moving.'; }
+  else if(z <= -58 && z > -86){ name = 'DEVIATIONS — WING 03'; obj = 'Something is loose here. Reach the terminal.'; }
+  else if(z <= -86 && z > -94){ name = 'CONNECTOR C'; obj = 'Keep moving.'; }
+  else if(z <= -94 && z > -122){ name = 'PRESSURE — WING 04'; obj = 'Cross the plate array on the marked load path.'; }
+  else if(z <= -122 && z > -130){ name = 'CONNECTOR D'; obj = 'Keep moving.'; }
+  else if(z <= -130){ name = 'FINAL EXIT — WING 05'; obj = lasersOff ? 'Get to the outer blast door.' : 'The laser barrier is live. Find the terminal.'; }
+  if(el('wing').textContent !== name) el('wing').textContent = name;
+  if(el('objective').textContent !== obj) el('objective').textContent = obj;
+}
 
-    let moveX = 0, moveZ = 0, camYaw = 0, targetCamYaw = 0, camPitch = 14.0, squadYaw = 0;
-    bindStick(document.getElementById("movePad"), document.getElementById("moveKnob"), (x, y) => { moveX = x; moveZ = y; });
+/* ================= MAIN LOOP ================= */
+function showWin(){
+  if(winShown) return;
+  winShown = true;
+  el('win').style.display = 'flex';
+  if(document.pointerLockElement) document.exitPointerLock();
+  beep(660, 0.35, 'sine', 0.09);
+  setTimeout(()=>beep(990, 0.6, 'sine', 0.09), 240);
+}
 
-    let isDraggingView = false, dragPointerId = null, lastDragX = 0, lastDragY = 0, dragButton = 0;
-    let camMode = "follow"; // "follow" | "free"
-    let camZoom = 1.0, targetCamZoom = 1.0;
-    const freePivot = new THREE.Vector3(0, 1.8, 0);
+function begin(){
+  started = true;
+  el('start').style.display = 'none';
+  ensureAudio();
+  startDrone();
+  beep(420, 0.18, 'sine', 0.08);
+  if(!isTouch && canvas.requestPointerLock){
+    const pr = canvas.requestPointerLock();
+    if(pr && pr.catch) pr.catch(()=>{});
+  }
+}
+el('startBtn').addEventListener('click', begin);
+el('startBtn2').addEventListener('click', ()=>{ location.reload(); });
 
-    const camModeBtn = document.getElementById("camModeBtn");
-    const camResetBtn = document.getElementById("camResetBtn");
-    function syncCamBtn() {
-      camModeBtn.textContent = camMode === "follow" ? "Follow" : "Free Pan";
-    }
-    camModeBtn.addEventListener("click", () => {
-      camMode = camMode === "follow" ? "free" : "follow";
-      if (camMode === "free") freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5);
-      syncCamBtn();
-    });
-    function resetCamera() {
-      targetCamYaw = 0;
-      camPitch = 13.5;
-      targetCamZoom = 1.0;
-      freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5);
-    }
-    camResetBtn.addEventListener("click", resetCamera);
+const clock = new THREE.Clock();
+let elapsed = 0;
 
-    renderer.domElement.style.touchAction = "none";
-    renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
-    renderer.domElement.addEventListener("pointerdown", e => {
-      if (modalOpen) return;
-      isDraggingView = true; dragPointerId = e.pointerId; dragButton = e.button;
-      lastDragX = e.clientX; lastDragY = e.clientY;
-      renderer.domElement.setPointerCapture(dragPointerId);
-    });
-    renderer.domElement.addEventListener("pointermove", e => {
-      if (!isDraggingView || e.pointerId !== dragPointerId || modalOpen) return;
-      const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
-      lastDragX = e.clientX; lastDragY = e.clientY;
-      // Right-drag or Shift+drag pans in Free/Orbit mode; left-drag orbits smoothly with higher responsiveness
-      if (dragButton === 2 || e.shiftKey) {
-        const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
-        const fwd   = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
-        const panScale = 0.032 * camZoom;
-        freePivot.addScaledVector(right, -dx * panScale);
-        freePivot.addScaledVector(fwd, dy * panScale);
-        freePivot.x = THREE.MathUtils.clamp(freePivot.x, -18, 18);
-        freePivot.z = THREE.MathUtils.clamp(freePivot.z, -46, 14);
-        if (camMode !== "free") { camMode = "free"; syncCamBtn(); }
-      } else {
-        targetCamYaw -= dx * 0.014;
-        camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.085, 4.2, 24.0);
-      }
-    });
-    const endViewDrag = e => { if (e.pointerId === dragPointerId) { isDraggingView = false; dragPointerId = null; } };
-    renderer.domElement.addEventListener("pointerup", endViewDrag); renderer.domElement.addEventListener("pointercancel", endViewDrag);
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
 
-    renderer.domElement.addEventListener("wheel", e => {
-      if (modalOpen) return;
-      e.preventDefault();
-      targetCamZoom = THREE.MathUtils.clamp(targetCamZoom + e.deltaY * 0.0011, 0.55, 1.85);
-    }, { passive: false });
+  updatePlayer(dt);
+  camera.position.set(player.pos.x, player.h + player.bob, player.pos.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
 
-    const keys = {};
-    let nearbyAction = null;
-    const promptEl = document.getElementById("interactPrompt"), promptText = document.getElementById("interactText");
-    function triggerNearby() { if (!modalOpen && nearbyAction) nearbyAction(); }
-    promptEl.addEventListener("click", triggerNearby);
+  updateDoors(dt);
+  updateGears(dt);
+  updateBeacons(elapsed);
+  updateChambers(elapsed);
+  updateTiles(dt);
+  updateLasers(dt);
+  updateCreature(dt);
+  updateInteract();
+  updateScreens(dt);
+  updateLights();
+  updateWing();
 
-    window.addEventListener("keydown", e => {
-      const tag = document.activeElement && document.activeElement.tagName;
-      if (tag === "INPUT" || tag === "SELECT") return;
-      const k = e.key.toLowerCase();
-      keys[k] = true;
-      if (k === "c") resetCamera();
-      if (k === "f") { camMode = camMode === "follow" ? "free" : "follow"; if (camMode === "free") freePivot.set(squad.position.x, 1.6, squad.position.z - 3.5); syncCamBtn(); }
-      if ((k === "e" && nearbyAction) || k === " ") triggerNearby();
-    });
-    window.addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
-    window.addEventListener("resize", () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  if(shakeAmt > 0){
+    shakeAmt = Math.max(0, shakeAmt - dt * 2.6);
+    camera.position.x += (Math.random()-0.5) * shakeAmt * 0.4;
+    camera.position.y += (Math.random()-0.5) * shakeAmt * 0.4;
+  }
 
-    function updateCullingHUD() {
-      const quota = STAGES[stageIdx].quota;
-      const cpEl = document.getElementById("cpBadge");
-      cpEl.textContent = `CULLING PTS: ${cullingPoints} / ${quota}`;
-      cpEl.classList.toggle("ready", cullingPoints >= quota);
-      const pct = Math.round(signalEnergy);
-      document.getElementById("energyFill").style.width = `${pct}%`;
-      document.getElementById("energyPct").textContent = teamDomainTimer > 0 ? `${teamDomainTimer.toFixed(1)}s` : `${pct}%`;
-      document.getElementById("deployDomainBtn").classList.toggle("show", signalEnergy >= 100 && teamDomainTimer <= 0);
-      const canOverride = inCorridor && teamDomainTimer > 0 && !droneOverridden && squad.position.distanceTo(droneGroup.position) < 9.5;
-      document.getElementById("overrideDroneBtn").classList.toggle("show", canOverride);
-    }
+  if(!winShown && started && player.pos.z < -166.6) showWin();
 
-    function addEnergy(val) { signalEnergy = THREE.MathUtils.clamp(signalEnergy + val, 0, 100); updateCullingHUD(); }
+  renderer.render(scene, camera);
+}
 
-    window.activateTeamDomain = () => {
-      if (signalEnergy < 100 || teamDomainTimer > 0) return;
-      signalEnergy = 0; teamDomainTimer = 6.5; glitchDomainTimer = 0;
-      shockwaveProg = 0.01; shockRing.position.set(squad.position.x, 0.14, squad.position.z);
-      camShake = 0.35; updateCullingHUD();
-    };
-
-    window.overrideDroneInDomain = () => {
-      if (droneOverridden || teamDomainTimer <= 0) return;
-      droneOverridden = true;
-      if (activeTeam()) { activeTeam().score += 250; renderTeams(); }
-      camShake = 0.28; updateCullingHUD();
-    };
-
-    function activeTeam() { return teams[Number(document.getElementById("activeTeam").value || 0)]; }
-    function renderTeams() {
-      const sel = document.getElementById("activeTeam"), pills = document.getElementById("teamPills"), prev = sel.value;
-      sel.innerHTML = ""; pills.innerHTML = "";
-      teams.forEach((t, i) => {
-        const o = document.createElement("option"); o.value = i; o.textContent = t.name; sel.appendChild(o);
-        const p = document.createElement("span"); p.className = "pill"; p.textContent = `${t.name}: ${t.score} pts`; pills.appendChild(p);
-      });
-      if (prev && teams[prev]) sel.value = prev;
-      const cur = activeTeam(); document.getElementById("score").textContent = cur ? cur.score : 0;
-    }
-    document.getElementById("activeTeam").onchange = renderTeams;
-    document.getElementById("addTeam").onclick = () => {
-      const inp = document.getElementById("teamName");
-      teams.push({ name: inp.value.trim() || `Team ${teams.length+1}`, score: 0 });
-      inp.value = ""; renderTeams();
-    };
-    document.getElementById("startTimer").onclick = () => {
-      clearInterval(timerId); timeLeft = 720;
-      timerId = setInterval(() => {
-        timeLeft--;
-        document.getElementById("timer").textContent = `${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")}`;
-        if (timeLeft <= 0) { clearInterval(timerId); alert("Time's up!"); }
-      }, 1000);
-    };
-
-    function updateKeysHUD() {
-      const sigils = STAGES[stageIdx].sigils;
-      ["k0","k1","k2"].forEach((id, i) => {
-        const el = document.getElementById(id);
-        el.textContent = solved[i] ? `SIGIL ${i+1}: ${sigils[i]}` : `SIGIL ${i+1}: ?`;
-        el.classList.toggle("got", solved[i]);
-        tagEls[i].textContent = solved[i] ? `✓ ${sigils[i]}` : `TOTEM ${i+1}`;
-        tagEls[i].classList.toggle("done", solved[i]);
-      });
-    }
-
-    function renderStageHUD() {
-      const bar = document.getElementById("stagesBar"); bar.innerHTML = "";
-      STAGES.forEach((st, i) => {
-        const d = document.createElement("div");
-        d.className = "stage-chip" + (i < stageIdx ? " done" : i === stageIdx ? " active" : "");
-        d.textContent = (i < stageIdx ? "✓ " : "") + st.name; bar.appendChild(d);
-      });
-      document.getElementById("stageNum").textContent = `${stageIdx+1}/5`;
-      const st = STAGES[stageIdx];
-      floorMat.color.setHex(st.floor); wallMat.color.setHex(st.wall); accentLight.color.setHex(st.accent); ledMat.color.setHex(st.accent);
-      doorUnlocked = false; doorOpenProg = 0; doorPanel.visible = true; doorMat.opacity = 0.9;
-      inCorridor = false; corridorFlashActive = false; cullingPoints = 0; droneOverridden = false; extractionProg = 0;
-      droneGroup.visible = true;
-      doorTag.textContent = "⛩ SIGIL BARRIER"; doorTag.classList.remove("unlocked");
-      const banner = document.getElementById("zoneBanner");
-      banner.classList.remove("warn", "domain-on");
-      banner.textContent = `${st.name.toUpperCase()} • Seal 3 totems (${st.quota} pts), align Sigils, then extract`;
-      solved = [false, false, false]; updateKeysHUD(); updateCullingHUD();
-    }
-
-    function needTeam(fb) {
-      if (!activeTeam()) { fb.style.color = "#f59e0b"; fb.textContent = "Create a team at the top first!"; return false; }
-      return true;
-    }
-
-    function openQuestion(idx) {
-      const st = STAGES[stageIdx], q = st.qs[idx];
-      modalOpen = true; promptEl.classList.remove("show");
-      document.getElementById("modalCard").classList.remove("door");
-      document.getElementById("mTag").textContent = `${st.name.toUpperCase()} • CULLING TOTEM ${idx+1}`;
-      document.getElementById("mTitle").textContent = q.title;
-      document.getElementById("mDesc").textContent = q.desc;
-      const fb = document.getElementById("mFeedback"); fb.textContent = "";
-      const body = document.getElementById("mBody"); body.innerHTML = "";
-      const opts = document.createElement("div"); opts.className = "opts";
-      q.opts.forEach((opt, i) => {
-        const b = document.createElement("button"); b.textContent = opt;
-        b.onclick = () => {
-          if (!needTeam(fb)) return;
-          if (i === q.ans) {
-            b.classList.add("ok");
-            const mult = teamDomainTimer > 0 ? 2 : 1;
-            const pts = 150 * mult;
-            if (!solved[idx]) { activeTeam().score += pts; cullingPoints += 100 * mult; }
-            solved[idx] = true; mistakeStreak = 0; addEnergy(35);
-            updateKeysHUD(); updateCullingHUD(); renderTeams();
-            fb.style.color = "#6ee7b7";
-            fb.textContent = `Sigil [${st.sigils[idx]}] claimed! (+${pts} pts • +${100*mult} Culling Pts)`;
-            setTimeout(closeModal, 850);
-          } else {
-            b.classList.add("bad"); activeTeam().score = Math.max(0, activeTeam().score - 25); renderTeams();
-            errorFlash = 1.0; mistakeStreak++; totalMistakes++;
-            if (mistakeStreak >= 2) { glitchDomainTimer = 4.5; camShake = 0.28; }
-            fb.style.color = "#f87171";
-            fb.textContent = mistakeStreak >= 2 ? "⚠ GLITCH DOMAIN TRIGGERED (-25 pts)!" : "Signal artifact (-25 pts). Try again!";
-          }
-        };
-        opts.appendChild(b);
-      });
-      body.appendChild(opts); document.getElementById("modal").classList.add("show");
-    }
-
-    function openSigilResonanceModal() {
-      const st = STAGES[stageIdx]; modalOpen = true; promptEl.classList.remove("show");
-      document.getElementById("modalCard").classList.add("door");
-      document.getElementById("mTag").textContent = `${st.name.toUpperCase()} • SIGIL RESONANCE`;
-      document.getElementById("mTitle").textContent = "Align the 3 Biomechanics Sigils";
-      document.getElementById("mDesc").textContent = `Culling Quota: ${cullingPoints}/${st.quota} pts. Tap the sigils in order (1 → 2 → 3):`;
-      const fb = document.getElementById("mFeedback"); fb.textContent = "";
-      const body = document.getElementById("mBody"); body.innerHTML = "";
-
-      const picked = [];
-      const slots = document.createElement("div"); slots.className = "sigil-slots";
-      const slotEls = [0,1,2].map(i => {
-        const s = document.createElement("div"); s.className = "sigil-slot"; s.textContent = `SLOT ${i+1}`;
-        slots.appendChild(s); return s;
-      });
-      const pool = document.createElement("div"); pool.className = "sigil-pool";
-      const shuffled = [...st.sigils].sort(() => Math.random() - 0.5);
-      shuffled.forEach(name => {
-        const b = document.createElement("button"); b.className = "sigil-btn"; b.textContent = name;
-        b.onclick = () => {
-          if (!needTeam(fb)) return;
-          if (cullingPoints < st.quota) {
-            fb.style.color = "#fde68a"; fb.textContent = `Need ${st.quota} Culling Points first (${cullingPoints}/${st.quota})!`;
-            return;
-          }
-          const idx = picked.length;
-          picked.push(name); b.disabled = true;
-          slotEls[idx].textContent = name; slotEls[idx].classList.add("filled");
-          if (picked.length === 3) {
-            const ok = picked.every((v, i) => v === st.sigils[i]);
-            if (ok) {
-              const mult = teamDomainTimer > 0 ? 2 : 1;
-              activeTeam().score += 200 * mult; addEnergy(30); renderTeams();
-              doorUnlocked = true; camShake = 0.24;
-              doorTag.textContent = "⛩ RESONANCE COMPLETE — ENTER CORRIDOR!"; doorTag.classList.add("unlocked");
-              document.getElementById("zoneBanner").textContent = "BARRIER DISSOLVED! Keep steady cadence in the corridor & extract";
-              fb.style.color = "#6ee7b7"; fb.textContent = `Sigils aligned! (+${200*mult} pts)`;
-              setTimeout(closeModal, 750);
-            } else {
-              activeTeam().score = Math.max(0, activeTeam().score - 30); renderTeams();
-              errorFlash = 1.0; totalMistakes++; glitchDomainTimer = 3.2; camShake = 0.22;
-              fb.style.color = "#f87171"; fb.textContent = "Misaligned phase (-30 pts)! Resetting sigils...";
-              setTimeout(() => { closeModal(); }, 800);
-            }
-          }
-        };
-        pool.appendChild(b);
-      });
-      body.appendChild(slots); body.appendChild(pool); document.getElementById("modal").classList.add("show");
-    }
-
-    window.closeModal = () => { modalOpen = false; document.getElementById("modal").classList.remove("show"); };
-
-    function showVictory() {
-      clearInterval(timerId); const t = activeTeam();
-      document.getElementById("victoryMsg").textContent = t ? `Team "${t.name}" conquered all 5 Culling Colonies!` : "All 5 colonies cleared!";
-      document.getElementById("victoryStats").innerHTML =
-        `<strong>Final Score:</strong> ${t ? t.score : 0} pts • <strong>Time Left:</strong> ${document.getElementById("timer").textContent}<br>` +
-        `<strong>Mistakes / Artifacts:</strong> ${totalMistakes}`;
-      const card = document.getElementById("victoryCard"); card.querySelectorAll(".confetti").forEach(e => e.remove());
-      const cols = ["#facc15","#38bdf8","#10b981","#fb7185","#a855f7","#fff"];
-      for (let i = 0; i < 34; i++) {
-        const c = document.createElement("div"); c.className = "confetti";
-        c.style.left = Math.random()*100 + "%"; c.style.top = "-20px";
-        c.style.background = cols[i % cols.length]; c.style.animationDelay = (Math.random()*2.2) + "s";
-        card.appendChild(c);
-      }
-      document.getElementById("victoryModal").classList.add("show");
-    }
-
-    window.resetGame = () => {
-      document.getElementById("victoryModal").classList.remove("show");
-      stageIdx = 0; totalMistakes = 0; mistakeStreak = 0; signalEnergy = 35; cullingPoints = 0;
-      teamDomainTimer = 0; glitchDomainTimer = 0; droneOverridden = false; extractionProg = 0;
-      teams.forEach(t => t.score = 0); squad.position.copy(START_POS);
-      camYaw = targetCamYaw = squadYaw = 0;
-      renderTeams(); renderStageHUD();
-    };
-
-    function lerpAngle(a, b, t) { const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + diff * Math.min(1, t); }
-
-    function drawBarrier(t) {
-      if (!doorPanel.visible) return;
-      barrierCtx.clearRect(0, 0, 256, 256);
-      barrierCtx.fillStyle = "rgba(15, 23, 42, 0.45)"; barrierCtx.fillRect(0, 0, 256, 256);
-      barrierCtx.strokeStyle = "rgba(245, 158, 11, 0.82)"; barrierCtx.lineWidth = 2;
-      const offset = (t * 38) % 32;
-      for (let i = -32; i < 288; i += 32) {
-        barrierCtx.beginPath(); barrierCtx.moveTo(0, i + offset); barrierCtx.lineTo(256, i + offset); barrierCtx.stroke();
-        barrierCtx.beginPath(); barrierCtx.moveTo(i, 0); barrierCtx.lineTo(i, 256); barrierCtx.stroke();
-      }
-      barrierCtx.fillStyle = "#fde68a"; barrierCtx.font = "bold 19px monospace";
-      barrierCtx.fillText("SIGIL LOCK", 68, 136);
-      barrierTex.needsUpdate = true;
-    }
-
-    function drawEmgScreens(t) {
-      emgScreens.forEach((s, idx) => {
-        const { ctx, canvas, tex, phase } = s;
-        ctx.fillStyle = "#061021"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 1;
-        for (let y = 24; y < 128; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
-        const locked = solved[idx];
-        ctx.strokeStyle = locked ? "#10b981" : (glitchDomainTimer > 0 ? "#ef4444" : "#38bdf8");
-        ctx.lineWidth = 3.2; ctx.beginPath();
-        for (let x = 0; x < 256; x += 4) {
-          const env = Math.abs(Math.sin(x * 0.035 + t * 2.2 + phase));
-          const noise = locked ? Math.sin(x * 0.09 + t * 4) * 5 : (Math.sin(x * 0.45 + t * 19 + phase) * 18 + Math.cos(x * 0.17 - t * 11) * 12);
-          const y = 68 - env * (locked ? 24 : 36) + noise * (glitchDomainTimer > 0 ? 0.85 : 0.45);
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.fillStyle = locked ? "#6ee7b7" : (glitchDomainTimer > 0 ? "#fca5a5" : "#fde68a");
-        ctx.font = "bold 16px monospace";
-        ctx.fillText(locked ? `✓ ${STAGES[stageIdx].sigils[idx]}` : `TOTEM ${idx+1} RAW`, 14, 24);
-        tex.needsUpdate = true;
-      });
-    }
-
-    function drawPressureHeat(isMoving, t) {
-      heatCtx.clearRect(0, 0, 128, 128);
-      const cx = 64 + THREE.MathUtils.clamp(squad.position.x * 12, -36, 36);
-      const cy = 64 + THREE.MathUtils.clamp((squad.position.z - 8.2) * 14, -36, 36);
-      const r = isMoving ? 24 + Math.sin(t * 14) * 3 : 18;
-      const g = heatCtx.createRadialGradient(cx, cy, 2, cx, cy, r);
-      g.addColorStop(0, teamDomainTimer > 0 ? "rgba(16,185,129,0.85)" : (glitchDomainTimer > 0 ? "rgba(239,68,68,0.85)" : "rgba(245,158,11,0.75)"));
-      g.addColorStop(0.55, "rgba(56,189,248,0.4)");
-      g.addColorStop(1, "rgba(16,185,129,0)");
-      heatCtx.fillStyle = g; heatCtx.fillRect(0, 0, 128, 128);
-      heatTex.needsUpdate = true;
-    }
-
-    const clock = new THREE.Clock(), projVec = new THREE.Vector3();
-    function projectTag(el, worldPos) {
-      projVec.copy(worldPos).project(camera);
-      el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
-      el.style.top  = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-
-      if (teamDomainTimer > 0) { teamDomainTimer = Math.max(0, teamDomainTimer - dt); updateCullingHUD(); }
-      if (glitchDomainTimer > 0) glitchDomainTimer = Math.max(0, glitchDomainTimer - dt);
-      camShake = Math.max(0, camShake - dt * 1.4);
-
-      if (keys['q'] || keys['arrowleft']) targetCamYaw += 2.3 * dt;
-      if (keys['r'] || keys['arrowright']) targetCamYaw -= 2.3 * dt;
-      if (keys['[']) camPitch = THREE.MathUtils.clamp(camPitch - 14 * dt, 4.2, 24.0);
-      if (keys[']']) camPitch = THREE.MathUtils.clamp(camPitch + 14 * dt, 4.2, 24.0);
-      camYaw = lerpAngle(camYaw, targetCamYaw, dt * 15);
-      camZoom = THREE.MathUtils.lerp(camZoom, targetCamZoom, dt * 10);
-
-      let ix = moveX, iz = moveZ;
-      if (keys['w'] || keys['arrowup']) iz -= 1;
-      if (keys['s'] || keys['arrowdown']) iz += 1;
-      if (keys['a'] || keys['arrowleft']) ix -= 1;
-      if (keys['d'] || keys['arrowright']) ix += 1;
-
-      const speedMag = Math.min(1, Math.hypot(ix, iz));
-      let isMoving = false;
-      if (!modalOpen && speedMag > 0.08) {
-        isMoving = true;
-        const dir = new THREE.Vector3(ix, 0, iz).normalize();
-        dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), camYaw);
-        squad.position.addScaledVector(dir, 10.2 * speedMag * dt);
-        const canEnterCorridor = doorUnlocked && Math.abs(squad.position.x) < 2.2;
-        const minZ = canEnterCorridor ? -44.5 : -15.6;
-        squad.position.z = THREE.MathUtils.clamp(squad.position.z, minZ, 11.8);
-        const maxX = squad.position.z < -16.2 ? 2.2 : 15.8;
-        squad.position.x = THREE.MathUtils.clamp(squad.position.x, -maxX, maxX);
-        squadYaw = lerpAngle(squadYaw, Math.atan2(dir.x, dir.z), dt * 13);
-        squad.rotation.y = squadYaw;
-      }
-
-      droneGroup.visible = !droneOverridden;
-      if (!droneOverridden && teamDomainTimer <= 0) {
-        droneGroup.position.x = Math.sin(t * 1.45) * 2.25;
-        droneGroup.position.y = 3.1 + Math.sin(t * 3.1) * 0.18;
-        droneBody.rotation.y += dt * 2.4;
-        droneBody.material.emissive.setHex(0xef4444); droneBeam.material.color.setHex(0xef4444);
-      } else if (!droneOverridden) {
-        droneBody.material.emissive.setHex(0x38bdf8); droneBeam.material.color.setHex(0x38bdf8);
-      }
-
-      inCorridor = squad.position.z < -16.8;
-      corridorFlashActive = inCorridor || (doorUnlocked && squad.position.z < -11.5);
-      updateCullingHUD();
-
-      const cadHud = document.getElementById("cadenceHud");
-      cadHud.classList.toggle("show", inCorridor && !modalOpen);
-      if (inCorridor) {
-        const needlePos = THREE.MathUtils.clamp(50 + (isMoving ? (speedMag - 0.55) * 90 : -42), 6, 94);
-        document.getElementById("cadenceNeedle").style.left = `${needlePos}%`;
-        const steady = isMoving && speedMag >= 0.32 && speedMag <= 0.88;
-        document.getElementById("cadenceText").textContent = steady
-          ? "CADENCE GATE • OPTIMAL GAIT RHYTHM"
-          : "CADENCE GATE • Walk steadily (avoid sprinting or stopping)";
-      }
-
-      const banner = document.getElementById("zoneBanner");
-      if (droneOverridden) {
-        banner.classList.remove("warn"); banner.classList.add("domain-on");
-        banner.textContent = "🔓 DRONE OVERRIDDEN (+250 PTS) • Hold inside the green extraction ring";
-      } else if (teamDomainTimer > 0) {
-        banner.classList.remove("warn"); banner.classList.add("domain-on");
-        banner.textContent = `⚡ DOMAIN ACTIVE • Click OVERRIDE DRONE or pass (${teamDomainTimer.toFixed(1)}s)`;
-      } else if (!droneOverridden && inCorridor && Math.abs(squad.position.z - droneGroup.position.z) < 4.2 && Math.abs(squad.position.x - droneGroup.position.x) < 1.55) {
-        banner.classList.remove("domain-on"); banner.classList.add("warn");
-        banner.textContent = "⚠ GLITCH DOMAIN HIT! Shift side or expand Domain";
-        if (droneAlertCooldown <= 0 && activeTeam()) {
-          activeTeam().score = Math.max(0, activeTeam().score - 10);
-          renderTeams(); droneAlertCooldown = 1.6; errorFlash = 0.7; glitchDomainTimer = 2.8; camShake = 0.25;
-        }
-      } else if (glitchDomainTimer > 0) {
-        banner.classList.remove("domain-on"); banner.classList.add("warn");
-        banner.textContent = "⚠ ENEMY GLITCH DOMAIN • Seal totems or expand Domain!";
-      } else if (inCorridor) {
-        banner.classList.remove("warn", "domain-on");
-        banner.textContent = "CORRIDOR TRANSIT • Reach the extraction ring at the end";
-      } else {
-        banner.classList.remove("warn", "domain-on");
-      }
-      droneAlertCooldown = Math.max(0, droneAlertCooldown - dt);
-
-      if (inCorridor && squad.position.distanceTo(new THREE.Vector3(0, 0, -42.5)) < 3.2 && !modalOpen) {
-        extractionProg = Math.min(1, extractionProg + dt * 0.45);
-        extractRing.scale.setScalar(1 + Math.sin(t * 8) * 0.08);
-        banner.classList.add("domain-on");
-        banner.textContent = `📡 CALIBRATING EXTRACTION RELAY... ${Math.round(extractionProg * 100)}%`;
-        if (extractionProg >= 1) {
-          if (stageIdx < STAGES.length - 1) { stageIdx++; squad.position.copy(START_POS); camYaw = targetCamYaw = squadYaw = 0; renderStageHUD(); }
-          else showVictory();
-        }
-      } else {
-        extractionProg = Math.max(0, extractionProg - dt * 0.25);
-      }
-
-      const positions = pGeo.attributes.position.array;
-      for (let i = 0; i < P_COUNT; i++) {
-        positions[i*3+1] += dt * (teamDomainTimer > 0 ? 2.2 : 0.72);
-        if (positions[i*3+1] > 7.5) positions[i*3+1] = 0.1;
-      }
-      pGeo.attributes.position.needsUpdate = true;
-
-      if (shockwaveProg > 0) {
-        shockwaveProg += dt * 1.9;
-        const sc = 1 + shockwaveProg * 28;
-        shockRing.scale.set(sc, sc, 1); shockMat.opacity = Math.max(0, 1 - shockwaveProg);
-        if (shockwaveProg >= 1) shockwaveProg = 0;
-      }
-
-      errorFlash = Math.max(0, errorFlash - dt * 2.2);
-      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, inCorridor ? 0.22 : 1.65, dt * 4);
-      dirLight.intensity  = THREE.MathUtils.lerp(dirLight.intensity,  inCorridor ? 0.24 : 2.25, dt * 4);
-
-      if (teamDomainTimer > 0) {
-        accentLight.color.setHex(0x10b981); pMat.color.setHex(0x34d399); scene.fog.color.setHex(0x07241c);
-      } else if (glitchDomainTimer > 0 || errorFlash > 0.15) {
-        accentLight.color.setHex(0xa855f7); pMat.color.setHex(0xf43f5e); scene.fog.color.setHex(0x1e0926);
-      } else {
-        accentLight.color.setHex(STAGES[stageIdx].accent); pMat.color.setHex(0xfde68a); scene.fog.color.setHex(inCorridor ? 0x060912 : 0x0c1322);
-      }
-      accentLight.intensity = 8.5 + errorFlash * 10 + (teamDomainTimer > 0 ? 4 : 0);
-
-      const swing = isMoving ? Math.sin(t * 12.5) * 0.75 : 0;
-      const auraAlpha = (signalEnergy >= 100 || teamDomainTimer > 0) ? 0.55 + Math.sin(t * 7) * 0.2 : 0.0;
-      chars.forEach((c, i) => {
-        const ph = swing * (i % 2 === 0 ? 1 : -1);
-        c.legL.rotation.x = ph; c.legR.rotation.x = -ph;
-        c.armL.rotation.x = -ph * 0.65;
-        c.armR.rotation.x = corridorFlashActive ? -0.35 + Math.sin(t * 5 + i) * 0.08 : ph * 0.65;
-        c.root.position.y = isMoving ? Math.abs(Math.sin(t * 12.5)) * 0.11 : 0;
-        c.spot.intensity = corridorFlashActive ? 28 : 0;
-        c.coneMat.opacity = THREE.MathUtils.lerp(c.coneMat.opacity, corridorFlashActive ? 0.14 : 0.0, dt * 5);
-        c.auraMat.opacity = auraAlpha; c.auraMat.color.setHex(teamDomainTimer > 0 ? 0x34d399 : 0xc084fc);
-      });
-
-      nearbyAction = null;
-      if (!modalOpen && !inCorridor) {
-        STATION_POS.forEach((sp, i) => {
-          if (squad.position.distanceTo(sp) < 3.4) { nearbyAction = () => openQuestion(i); promptText.textContent = `Seal Totem ${i+1}`; }
-        });
-        if (!doorUnlocked && squad.position.distanceTo(DOOR_POS) < 3.6) { nearbyAction = () => openSigilResonanceModal(); promptText.textContent = "Align Barrier Sigils"; }
-      }
-      promptEl.classList.toggle("show", Boolean(nearbyAction));
-
-      if (doorUnlocked && doorOpenProg < 1) {
-        doorOpenProg = Math.min(1, doorOpenProg + dt * 1.5);
-        doorMat.opacity = Math.max(0, 0.9 * (1 - doorOpenProg));
-        if (doorOpenProg >= 1) doorPanel.visible = false;
-      }
-
-      const baseDist = inCorridor ? 11.5 : 18.5;
-      const dist = baseDist * camZoom;
-      const desiredPitch = (inCorridor ? 6.8 : camPitch) * Math.sqrt(camZoom);
-      const anchor = camMode === "free"
-        ? freePivot
-        : new THREE.Vector3(squad.position.x * 0.75, 1.5, squad.position.z - 2.5);
-      const desiredCam = new THREE.Vector3(
-        anchor.x + Math.sin(camYaw) * dist,
-        THREE.MathUtils.lerp(camera.position.y, desiredPitch, dt * 8),
-        anchor.z + Math.cos(camYaw) * dist
-      );
-      camera.position.lerp(desiredCam, Math.min(1, dt * 11));
-      if (camShake > 0.01) { camera.position.x += (Math.random() - 0.5) * camShake; camera.position.y += (Math.random() - 0.5) * camShake; }
-      camera.lookAt(anchor.x, 1.4, anchor.z - 2.5);
-
-      drawBarrier(t); drawEmgScreens(t); drawPressureHeat(isMoving, t);
-      STATION_POS.forEach((sp, i) => projectTag(tagEls[i], new THREE.Vector3(sp.x, 3.8, sp.z)));
-      projectTag(doorTag, new THREE.Vector3(0, 5.1, -16.6));
-      renderer.render(scene, camera);
-    }
-
-    renderTeams(); renderStageHUD(); animate();
-  </script>
+camera.position.set(player.pos.x, player.h, player.pos.z);
+camera.rotation.set(0, 0, 0);
+frame();
+</script>
 </body>
 </html>
